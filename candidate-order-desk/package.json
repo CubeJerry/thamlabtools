@@ -1,0 +1,1 @@
+{"name":"candidate-order-desk","private":true,"scripts":{"dev":"node tests/serve.cjs","test":"node tests/check.cjs","build":"python3 build.py"}}

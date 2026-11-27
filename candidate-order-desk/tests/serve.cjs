@@ -1,0 +1,4 @@
+// Local development preview only. Production is a single static HTML file.
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const args=process.argv.slice(2),port=Number(args[args.indexOf('--port')+1])||Number(process.env.PORT)||5173;
+http.createServer((req,res)=>{let name;try{name=decodeURIComponent(new URL(req.url,'http://localhost').pathname);}catch{res.writeHead(400).end();return;}const root=path.resolve(__dirname,'../dist'),file=name==='/qa.html'?path.join(__dirname,'browser-qa.html'):path.resolve(root,'.'+(name==='/'?'/index.html':name));if(!file.startsWith(root+path.sep)&&file!==path.join(__dirname,'browser-qa.html')){res.writeHead(403).end();return;}fs.readFile(file,(err,data)=>{if(err){res.writeHead(404).end();return;}res.setHeader('Content-Type',file.endsWith('.html')?'text/html; charset=utf-8':'application/octet-stream');res.end(data);});}).listen(port,'0.0.0.0',()=>console.log('Order desk preview ready on '+port));
