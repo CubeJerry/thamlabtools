@@ -96,12 +96,13 @@
     }
 
     .brand-mark svg {
-      width: 17px;
-      height: 17px;
-      stroke: currentColor;
+      width: 18px;
+      height: 18px;
+      stroke: #f7faf9;
       fill: none;
-      stroke-width: 2;
+      stroke-width: 1.9;
       stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     .brand h1 {
@@ -111,7 +112,7 @@
       letter-spacing: -0.02em;
     }
 
-    .brand span {
+    .brand-sub {
       color: var(--muted);
       font-size: 0.85rem;
       font-weight: 400;
@@ -535,7 +536,7 @@
         padding: 1rem;
       }
       .local-note { display: none; }
-      .brand span { display: none; }
+      .brand-sub { display: none; }
     }
   </style>
 </head>
@@ -545,12 +546,13 @@
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24">
-            <path d="M4 12c2.5-5 5.5-5 8 0s5.5 5 8 0" />
-            <path d="M4 12c2.5 5 5.5 5 8 0s5.5-5 8 0" stroke-opacity="0.45" />
+            <path d="M7 3c0 4.5 10 4.5 10 9s-10 4.5-10 9" />
+            <path d="M17 3c0 4.5-10 4.5-10 9s10 4.5 10 9" stroke-opacity="0.65" />
+            <path d="M8.5 6.5h7M9.5 12h5M8.5 17.5h7" stroke-width="1.6" />
           </svg>
         </span>
         <h1>proTham</h1>
-        <span>Protein sequence metrics</span>
+        <span class="brand-sub">Protein sequence metrics</span>
       </div>
       <div class="top-right">
         <span class="local-note">Processed locally in your browser</span>
