@@ -1,1 +1,168 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tham Lab Tools</title><style>body{max-width:46rem;margin:10vh auto;padding:1.5rem;font:1.1rem/1.6 system-ui;color:#23334b}a{color:#2648a5}</style></head><body><main><h1>Tham Lab Tools</h1><h2><a href="./candidate-order-desk/dist/">Candidate Order Desk</a></h2><p>Open candidate reports, select candidates, and export an order CSV or protein mastersheet. Reports stay in your browser.</p></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tham Lab Tools</title>
+  <meta name="description" content="Browser-based bench and analysis tools for the Tham Lab: candidate ordering, BLI curves, AlpSeq cladograms, gel annotation, 96-well plate checklists, and protein sequence metrics.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23102136'/%3E%3Cpath d='M9 10h14M16 10v13M11 23h10' stroke='%237de0dc' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="wordmark" href="./">
+        <span class="wordmark-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M5 6h14M12 6v12M8 18h8" />
+          </svg>
+        </span>
+        <span>Tham Lab Tools</span>
+      </a>
+      <a class="topbar-link" href="https://github.com/CubeJerry/thamlabtools" target="_blank" rel="noreferrer">GitHub repository</a>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="masthead">
+      <h1>Bench and analysis tools</h1>
+      <p>Select a tool to launch it directly in your browser. Analysis files stay local to your tab.</p>
+    </section>
+
+    <section class="tool-grid" aria-label="Available tools">
+      <a class="tool-card" id="tool-candidate-order-desk" href="./candidate-order-desk/dist/">
+        <div class="tool-head">
+          <span class="tool-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <rect x="4" y="3" width="16" height="18" rx="2" />
+              <path d="M8 8h8M8 12h5M8 16h8" />
+            </svg>
+          </span>
+          <span class="tool-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+          </span>
+        </div>
+        <div class="tool-body">
+          <h2>Candidate Order Desk</h2>
+          <p>Review nanobody screening reports, select candidates, and export ordering CSVs and protein mastersheets.</p>
+        </div>
+        <div class="tool-io">Report HTML to CSV and XLSX</div>
+      </a>
+
+      <a class="tool-card" id="tool-bli-curves" href="./bli-curves/">
+        <div class="tool-head">
+          <span class="tool-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 19h16M4 19V5" />
+              <path d="M5 17c2-6 4-9 7-9 2 0 4 3 7 5" />
+              <path d="M5 17c2-4 4-6 7-6 2 0 4 2 7 3.5" stroke-dasharray="2 2.5" />
+            </svg>
+          </span>
+          <span class="tool-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+          </span>
+        </div>
+        <div class="tool-body">
+          <h2>BLI Curves</h2>
+          <p>Organise Octet binding sensorgrams, build publication figures, and export tables to GraphPad Prism or Excel.</p>
+        </div>
+        <div class="tool-io">Octet TXT/CSV to SVG, PNG, PZFX, XLSX</div>
+      </a>
+
+      <a class="tool-card" id="tool-alpseq-cladogram" href="./alpseq-cladogram-studio/">
+        <div class="tool-head">
+          <span class="tool-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 17V7m0 5h5m0-5v10m0-7h5m0-3v10m0-5h6" />
+              <circle cx="20" cy="12" r="1.5" fill="currentColor" stroke="none" />
+              <circle cx="14" cy="7" r="1.5" fill="currentColor" stroke="none" />
+              <circle cx="14" cy="17" r="1.5" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <span class="tool-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+          </span>
+        </div>
+        <div class="tool-body">
+          <h2>AlpSeq Cladogram Studio</h2>
+          <p>Extract cladograms from AlpSeq reports, adjust layout and styling, and export clean figures without altering plot data.</p>
+        </div>
+        <div class="tool-io">AlpSeq HTML or FASTA to SVG and PNG</div>
+      </a>
+
+      <a class="tool-card" id="tool-gel-label" href="./gel-label/">
+        <div class="tool-head">
+          <span class="tool-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <rect x="4" y="4" width="16" height="16" rx="2" />
+              <path d="M8 8v8M12 8v8M16 8v8" stroke-opacity="0.35" />
+              <path d="M7 10h2M11 12h2M15 9h2M11 15h2M15 14h2" stroke-width="2.2" />
+            </svg>
+          </span>
+          <span class="tool-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+          </span>
+        </div>
+        <div class="tool-body">
+          <h2>Gel Labeller</h2>
+          <p>Crop gel images, mark lane positions, place ladder and sample labels, and export annotated figures.</p>
+        </div>
+        <div class="tool-io">Gel image to annotated PNG and SVG</div>
+      </a>
+
+      <a class="tool-card" id="tool-plate-viewer" href="./plate-viewer/">
+        <div class="tool-head">
+          <span class="tool-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <circle cx="8" cy="9.5" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="12" cy="9.5" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="16" cy="9.5" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="8" cy="14.5" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="12" cy="14.5" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="16" cy="14.5" r="1.2" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <span class="tool-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+          </span>
+        </div>
+        <div class="tool-body">
+          <h2>Plate Viewer</h2>
+          <p>Paste an 8 by 12 Excel layout and generate a QR code for a phone-friendly bench pipetting checklist.</p>
+        </div>
+        <div class="tool-io">Excel 96-well grid to phone QR checklist</div>
+      </a>
+
+      <a class="tool-card" id="tool-protham" href="./protham/">
+        <div class="tool-head">
+          <span class="tool-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 12c2.5-5 5.5-5 8 0s5.5 5 8 0" />
+              <path d="M4 12c2.5 5 5.5 5 8 0s5.5-5 8 0" stroke-opacity="0.45" />
+            </svg>
+          </span>
+          <span class="tool-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+          </span>
+        </div>
+        <div class="tool-body">
+          <h2>proTham</h2>
+          <p>Compute ProtParam-style protein metrics including molecular weight, pI, and extinction coefficient in bulk.</p>
+        </div>
+        <div class="tool-io">FASTA, CSV, or Excel to sequence metrics CSV</div>
+      </a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>All analysis tools run locally in your browser. Plate Viewer optionally stores shared checklists via its QR API.</p>
+      <a class="footer-link" href="https://github.com/CubeJerry/thamlabtools" target="_blank" rel="noreferrer">CubeJerry/thamlabtools</a>
+    </div>
+  </footer>
+</body>
+</html>
