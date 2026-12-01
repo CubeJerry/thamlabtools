@@ -1,137 +1,656 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>proTham</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>proTham · Tham Lab Tools</title>
+  <meta name="description" content="Calculate ProtParam-style protein sequence metrics in bulk, optionally prepend or append terminal residues, and export cleanly to CSV or TSV.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5957'/%3E%3Cpath d='M6 16c3-6 7-6 10 0s7 6 10 0' stroke='%23f7faf9' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --bg: #f5f7fb;
+      --mist-0: #f7faf9;
+      --mist-25: #e8f2ef;
+      --mist-50: #cfe3df;
+      --mist-75: #7ba39e;
+      --mist-100: #2f5957;
+      --mist-110: #244745;
+
+      --ink: #182929;
+      --muted: #536b6a;
+      --border: rgba(47, 89, 87, 0.12);
+      --border-strong: rgba(47, 89, 87, 0.24);
       --surface: #ffffff;
-      --surface-2: #f8fafc;
-      --line: #d9e2ef;
-      --text: #122033;
-      --text-soft: #5a6d86;
-      --accent: #2269d5;
-      --accent-soft: #eef4ff;
-      --success: #1b7f4d;
-      --danger: #bb2c2c;
-      --radius: 14px;
-      --shadow: 0 10px 30px rgba(16, 39, 70, 0.08);
+      --surface-soft: #f5f9f8;
+      --ok: #1d6f4d;
+      --warn: #8c5a18;
+      --warn-bg: #fdf6e9;
+      --danger: #a83232;
+
+      --shadow-card:
+        0 1px 2px rgba(24, 41, 41, 0.04),
+        0 10px 26px -6px rgba(47, 89, 87, 0.09),
+        0 20px 38px -14px rgba(47, 89, 87, 0.09);
+      --radius: 18px;
+      --radius-sm: 10px;
     }
-    * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; font-family: Inter, system-ui, sans-serif; background: radial-gradient(circle at 10% -10%, #dbe8ff 0, transparent 32%), radial-gradient(circle at 95% 5%, #dff8ef 0, transparent 28%), var(--bg); color: var(--text); }
-    .wrap { max-width: 1560px; margin: 0 auto; padding: 28px; }
-    .hero { margin-bottom: 20px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(115deg, #f8fbff 5%, #eef4ff 52%, #effcf7 100%); }
-    h1 { margin: 0; font-size: clamp(28px, 3vw, 38px); letter-spacing: -0.02em; }
-    .sub { margin-top: 10px; color: var(--text-soft); max-width: 820px; line-height: 1.6; }
 
-    .grid { display: grid; grid-template-columns: minmax(340px, 400px) minmax(0, 1.45fr); gap: 22px; align-items: start; }
-    .card { background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
-    .card-inner { padding: 20px; }
-    .section-title { margin: 0 0 12px; font-size: 13px; color: var(--text-soft); text-transform: uppercase; letter-spacing: .08em; }
+    *, *::before, *::after { box-sizing: border-box; }
 
-    .stack { display: grid; gap: 14px; }
-    .dropzone { border: 1.5px dashed #a9bfdc; border-radius: 12px; padding: 16px; background: var(--surface-2); text-align: center; cursor: pointer; transition: .2s ease; }
-    .dropzone:hover, .dropzone.drag { border-color: var(--accent); background: var(--accent-soft); }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink);
+      background:
+        radial-gradient(64rem 42rem at 6% -10%, rgba(207, 227, 223, 0.48), transparent 60%),
+        radial-gradient(56rem 40rem at 96% 12%, rgba(212, 230, 238, 0.44), transparent 58%),
+        linear-gradient(165deg, #f8fbfa 0%, #eef5f3 52%, #e8f1f4 100%);
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid var(--border);
+      background: rgba(248, 251, 250, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .topbar-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(145deg, #4b7d79, var(--mist-100));
+      color: var(--mist-0);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(47, 89, 87, 0.22);
+    }
+
+    .brand-mark svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand span {
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 400;
+      margin-left: 0.25rem;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .local-note {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .back-link {
+      color: var(--mist-100);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.72);
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+
+    .back-link:hover {
+      background: #ffffff;
+      border-color: var(--border-strong);
+    }
+
+    .workspace {
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      display: grid;
+      grid-template-columns: minmax(320px, 385px) minmax(0, 1fr);
+      gap: 1.35rem;
+      align-items: start;
+      flex: 1;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .card-body {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .card-head {
+      padding: 1.1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+    }
+
+    .card-head p {
+      margin: 0.15rem 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--mist-75);
+      border-radius: 13px;
+      padding: 1.05rem;
+      background: var(--surface-soft);
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 160ms ease, background-color 160ms ease;
+    }
+
+    .dropzone:hover, .dropzone.drag {
+      border-color: var(--mist-100);
+      background: var(--mist-25);
+    }
+
+    .dropzone strong {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--ink);
+    }
+
+    .dropzone .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
     input[type="file"] { display: none; }
 
-    .label { font-size: 13px; font-weight: 600; color: var(--text-soft); margin-bottom: 6px; }
-    textarea {
-      width: 100%; min-height: 140px; resize: vertical; border-radius: 12px; border: 1px solid var(--line);
-      padding: 12px; font: 500 13px/1.45 "JetBrains Mono", monospace; color: var(--text); background: var(--surface-2);
+    .file-meta {
+      font-size: 0.82rem;
+      color: var(--mist-100);
+      font-weight: 500;
+      min-height: 1.1em;
     }
 
-    .help { color: var(--text-soft); font-size: 12px; line-height: 1.5; }
-    .file-meta { font-size: 13px; color: var(--accent); min-height: 18px; }
-    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
-    button { border: 1px solid var(--line); background: #fff; color: var(--text); padding: 9px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; }
-    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-    button:disabled { opacity: .45; cursor: not-allowed; }
-    .status { min-height: 20px; font-size: 13px; }
-    .status.err { color: var(--danger); }
-    .status.ok { color: var(--success); }
+    .field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.35rem;
+    }
 
-    .summary { display: grid; grid-template-columns: repeat(3, minmax(110px, 1fr)); gap: 10px; }
-    .tile { border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); padding: 10px; }
-    .tile .k { color: var(--text-soft); font-size: 12px; }
-    .tile .v { margin-top: 4px; font-size: 18px; font-weight: 700; }
+    .field-label {
+      display: block;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
 
-    .table-wrap { max-height: 68vh; overflow: auto; border-top: 1px solid var(--line); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid #e6edf7; text-align: left; vertical-align: top; }
-    th { position: sticky; top: 0; background: linear-gradient(180deg, #edf4ff 0%, #f4f8ff 100%); z-index: 2; color: #4f6381; text-transform: uppercase; font-size: 11px; letter-spacing: .06em; }
-    .mono { font-family: "JetBrains Mono", monospace; word-break: break-word; }
+    .text-btn {
+      border: 0;
+      background: none;
+      padding: 2px 4px;
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--mist-100);
+      cursor: pointer;
+    }
 
-    @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+    .text-btn:hover { text-decoration: underline; }
+
+    textarea,
+    .text-input {
+      width: 100%;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      background: var(--surface);
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    textarea {
+      min-height: 140px;
+      resize: vertical;
+      padding: 0.75rem 0.85rem;
+      font: 400 12.5px/1.5 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .text-input {
+      padding: 0.48rem 0.72rem;
+      font: inherit;
+      font-size: 0.84rem;
+    }
+
+    .text-input.mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+    }
+
+    textarea:focus,
+    .text-input:focus {
+      outline: none;
+      border-color: var(--mist-100);
+      box-shadow: 0 0 0 3px rgba(47, 89, 87, 0.14);
+    }
+
+    .flank-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+
+    .flank-field .field-label {
+      margin-bottom: 0.3rem;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    button.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 0.52rem 0.92rem;
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+
+    button.btn:hover:not(:disabled) {
+      background: var(--mist-25);
+      border-color: var(--mist-75);
+    }
+
+    button.btn.primary {
+      background: var(--mist-100);
+      color: #ffffff;
+      border-color: var(--mist-100);
+    }
+
+    button.btn.primary:hover:not(:disabled) {
+      background: var(--mist-110);
+      border-color: var(--mist-110);
+    }
+
+    button.btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .status {
+      font-size: 0.83rem;
+      min-height: 1.2em;
+      color: var(--muted);
+    }
+
+    .status.ok { color: var(--ok); font-weight: 500; }
+    .status.err { color: var(--danger); font-weight: 500; }
+
+    .skipped-box {
+      padding: 0.7rem 0.85rem;
+      border-radius: 10px;
+      background: var(--warn-bg);
+      border: 1px solid rgba(140, 90, 24, 0.22);
+      color: var(--warn);
+      font-size: 0.82rem;
+    }
+
+    .skipped-box summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .skipped-box ul {
+      margin: 0.45rem 0 0;
+      padding-left: 1.15rem;
+      max-height: 120px;
+      overflow: auto;
+    }
+
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+
+    .metric-cell {
+      padding: 0.65rem 0.75rem;
+      border-radius: 11px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .metric-cell .k {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .metric-cell .v {
+      margin-top: 0.15rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .output-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      width: 175px;
+    }
+
+    .filename-wrap {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      overflow: hidden;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .filename-wrap:focus-within {
+      border-color: var(--mist-100);
+      box-shadow: 0 0 0 3px rgba(47, 89, 87, 0.14);
+    }
+
+    .filename-wrap input {
+      border: 0;
+      padding: 0.48rem 0.4rem 0.48rem 0.7rem;
+      width: 155px;
+      font: inherit;
+      font-size: 0.83rem;
+      color: var(--ink);
+      background: transparent;
+      outline: none;
+    }
+
+    .filename-ext {
+      padding: 0 0.6rem 0 0.1rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      user-select: none;
+    }
+
+    .table-wrap {
+      max-height: 68vh;
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      padding: 0.68rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #f2f7f6;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    th.sortable { cursor: pointer; }
+    th.sortable:hover { color: var(--ink); }
+    th .sort-ind { margin-left: 4px; opacity: 0.65; }
+
+    tbody tr:hover td {
+      background: rgba(232, 242, 239, 0.45);
+    }
+
+    td.num {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    td.seq {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--muted);
+    }
+
+    .empty-state {
+      padding: 3.5rem 1.5rem;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-state h3 {
+      margin: 0 0 0.4rem;
+      font-size: 1rem;
+      color: var(--ink);
+    }
+
+    .empty-state p {
+      margin: 0 auto 1.1rem;
+      max-width: 44ch;
+      font-size: 0.86rem;
+    }
+
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 1rem;
+      }
+      .local-note { display: none; }
+      .brand span { display: none; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="hero">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 12c2.5-5 5.5-5 8 0s5.5 5 8 0" />
+            <path d="M4 12c2.5 5 5.5 5 8 0s5.5-5 8 0" stroke-opacity="0.45" />
+          </svg>
+        </span>
         <h1>proTham</h1>
-        <a href="../" style="color:var(--accent);text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap;">← All tools</a>
+        <span>Protein sequence metrics</span>
       </div>
-      <div class="sub">Calculate ProtParam-style protein properties with cleaner alignment and better readability. Upload a file or paste sequences directly, preview processed output, and export as CSV.</div>
-    </header>
-
-    <div class="grid">
-      <section class="card">
-        <div class="card-inner stack">
-          <h2 class="section-title">Input</h2>
-
-          <label class="dropzone" id="dropzone" for="fileInput">
-            <input id="fileInput" type="file" accept=".fasta,.fa,.faa,.csv,.txt,.xlsx,.xls" />
-            <div><strong>Drop file here</strong> or click to select</div>
-            <div class="help">Supported: .fasta, .fa, .faa, .csv, .txt, .xlsx, .xls</div>
-          </label>
-          <div class="file-meta" id="fileMeta">No file selected.</div>
-
-          <div>
-            <div class="label">Or paste sequences</div>
-            <textarea id="sequenceInput" placeholder=">seq_1
-MEEPQSDPSV
->seq_2
-ACDEFGHIKLMNPQRSTVWY
-
-You can also paste one sequence per line."></textarea>
-            <div class="help">Accepted formats: FASTA blocks, CSV/TXT with known sequence columns, or one amino-acid sequence per line.</div>
-          </div>
-
-          <div class="summary" id="summary" hidden>
-            <div class="tile"><div class="k">Input rows</div><div class="v" id="nInput">0</div></div>
-            <div class="tile"><div class="k">Valid sequences</div><div class="v" id="nValid">0</div></div>
-            <div class="tile"><div class="k">Output rows</div><div class="v" id="nOutput">0</div></div>
-          </div>
-
-          <div class="btn-row">
-            <button id="processBtn" class="primary" disabled>Process input</button>
-            <button id="downloadBtn" disabled>Download CSV</button>
-            <button id="clearBtn">Clear</button>
-          </div>
-          <div class="status" id="status"></div>
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="card-inner" style="padding-bottom:0">
-          <h2 class="section-title">Output preview</h2>
-          <div class="help">Columns include cleaned sequence, Length, MW (kDa), pI, Extinction Coefficient, Instability Index, Aliphatic Index, and Half-life.</div>
-        </div>
-        <div class="table-wrap">
-          <table id="resultTable">
-            <thead><tr><th>Load a file or paste sequences to begin.</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </section>
+      <div class="top-right">
+        <span class="local-note">Processed locally in your browser</span>
+        <a class="back-link" href="../">← All tools</a>
+      </div>
     </div>
-  </div>
+  </header>
+
+  <main class="workspace">
+    <section class="card" aria-label="Sequence input">
+      <div class="card-head">
+        <div>
+          <h2>Input sequences</h2>
+          <p>FASTA, CSV, TSV, TXT, or Excel</p>
+        </div>
+        <button class="text-btn" id="exampleBtn" type="button">Try example</button>
+      </div>
+      <div class="card-body">
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <input id="fileInput" type="file" accept=".fasta,.fa,.faa,.csv,.tsv,.txt,.xlsx,.xls">
+          <strong>Drop a file here or click to browse</strong>
+          <div class="hint">Supported: .fasta, .fa, .faa, .csv, .tsv, .txt, .xlsx, .xls</div>
+        </label>
+        <div class="file-meta" id="fileMeta"></div>
+
+        <div>
+          <div class="field-head">
+            <label class="field-label" for="sequenceInput">Or paste sequences</label>
+          </div>
+          <textarea id="sequenceInput" spellcheck="false" placeholder=">VHH_01
+QVQLVESGGGLVQAGGSLRLSCAAS...
+>VHH_02
+EVQLVESGGGLVQPGGSLRLSCAAS..."></textarea>
+          <div class="hint" style="margin-top:0.35rem">Accepts FASTA headers, delimited tables with a sequence column, or one sequence per line.</div>
+        </div>
+
+        <div>
+          <div class="flank-grid">
+            <div class="flank-field">
+              <label class="field-label" for="prependInput">Prepend (N-term)</label>
+              <input id="prependInput" class="text-input mono" type="text" spellcheck="false" autocomplete="off" placeholder="e.g. M">
+            </div>
+            <div class="flank-field">
+              <label class="field-label" for="appendInput">Append (C-term)</label>
+              <input id="appendInput" class="text-input mono" type="text" spellcheck="false" autocomplete="off" placeholder="e.g. VSS">
+            </div>
+          </div>
+          <div class="hint" style="margin-top:0.3rem">Optional residues added to every sequence before calculation.</div>
+        </div>
+
+        <div class="btn-row">
+          <button id="processBtn" class="btn primary" type="button" disabled>Analyse sequences</button>
+          <button id="clearBtn" class="btn" type="button">Clear</button>
+        </div>
+
+        <div class="metrics-strip" id="summary" hidden>
+          <div class="metric-cell"><div class="k">Input</div><div class="v" id="nInput">0</div></div>
+          <div class="metric-cell"><div class="k">Analysed</div><div class="v" id="nValid">0</div></div>
+          <div class="metric-cell"><div class="k">Skipped</div><div class="v" id="nSkipped">0</div></div>
+        </div>
+
+        <details class="skipped-box" id="skippedBox" hidden>
+          <summary id="skippedSummary">Skipped sequences</summary>
+          <ul id="skippedList"></ul>
+        </details>
+
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Results">
+      <div class="card-head">
+        <div>
+          <h2>Results</h2>
+          <p>MW, pI, oxidised extinction (mL mg⁻¹ cm⁻¹), instability, aliphatic index, and half-life</p>
+        </div>
+        <div class="output-controls">
+          <input id="filterInput" class="text-input search-input" type="search" placeholder="Filter ID or sequence…" disabled>
+          <div class="filename-wrap" title="Output CSV filename">
+            <input id="filenameInput" type="text" value="proTham_protparam" placeholder="proTham_protparam" aria-label="Output CSV filename" spellcheck="false">
+            <span class="filename-ext">.csv</span>
+          </div>
+          <button id="copyBtn" class="btn" type="button" disabled>Copy TSV</button>
+          <button id="downloadBtn" class="btn primary" type="button" disabled>Download CSV</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="tableWrap">
+        <div class="empty-state" id="emptyState">
+          <h3>Ready for protein sequences</h3>
+          <p>Paste FASTA sequences, drop a file, or load a sample nanobody set to preview ProtParam-style properties.</p>
+          <button class="btn primary" id="emptyExampleBtn" type="button">Load sample nanobodies</button>
+        </div>
+        <table id="resultTable" hidden>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
 
   <script>
     const pKaFixed = { K: 10.0, R: 12.0, H: 5.98, D: 4.05, E: 4.45, C: 9.0, Y: 10.0 };
@@ -144,6 +663,27 @@ You can also paste one sequence per line."></textarea>
     const sequenceColumns = ["sequences","sequences_alignment_aa","sequence_alignment_aa","VHH","sequence","Sequences","Sequence","AA seq","aa seq","AA Seq","aa Seq","AA seq (inc signal peptide)","Aaseq (mat protein only)"];
     const idColumns = ["id", "name", "filename", "cdr3"];
     const normalizeHeader = (value) => String(value || "").trim().toLowerCase();
+
+    const SAMPLE_FASTA = `>VHH_CD200R_01
+QVQLVESGGGLVQAGGSLRLSCAASGRTFSSYAMGWFRQAPGKEREFVAAISWSGGSTYYADSVKGRFTISRDNAKNTVYLQMNSLKPEDTAVYYCAADRGVYSGSYDYWGQGTQVTVSS
+>VHH_CD200R_02
+EVQLVESGGGLVQPGGSLRLSCAASGFTFSSYAMSWVRQAPGKGLEWVSAISGSGGSTYYADSVKGRFTISRDNSKNTLYLQMNSLRAEDTAVYYCAKDRGYYGSGSYFDYWGQGTLVTVSS
+>VHH_FcRn_03
+QVQLQESGGGLVQAGGSLRLSCAASGSIFSINAMGWYRQAPGKQRELVAAITSGGSTNYADSVKGRFTISRDNAKNTVYLQMNSLKPEDTAVYYCNAQGYRYDYWGQGTQVTVSS
+>GFP_control
+MSKGEELFTGVVPILVELDGDVNGHKFSVSGEGEGDATYGKLTLKFICTTGKLPVPWPTLVTTFSYGVQCFSRYPDHMKQHDFFKSAMPEGYVQERTIFFKDDGNYKTRAEVKFEGDTLVNRIELKGIDFKEDGNILGHKLEYNYNSHNVYIMADKQKNGIKVNFKIRHNIEDGSVQLADHYQQNTPIGDGPVLLPDNHYLSTQSALSKDPNEKRDHMVLLEFVTAAGITHGMDELYK`;
+
+    const COLS = [
+      { key: "ID", label: "ID", type: "text" },
+      { key: "Length", label: "Length", type: "num" },
+      { key: "MW (kDa)", label: "MW (kDa)", type: "num" },
+      { key: "pI", label: "pI", type: "num" },
+      { key: "Extinction_Coefficient", label: "Ext. coeff.", type: "num" },
+      { key: "Instability_Index", label: "Instability", type: "num" },
+      { key: "Aliphatic_Index", label: "Aliphatic", type: "num" },
+      { key: "Half_life", label: "Half-life", type: "text" },
+      { key: "sequence_mod", label: "Sequence", type: "seq" },
+    ];
 
     function findHeaderByCandidates(headers, candidates) {
       const normalizedMap = new Map(headers.map((h) => [normalizeHeader(h), h]));
@@ -175,27 +715,85 @@ You can also paste one sequence per line."></textarea>
       return -1;
     }
 
-    let selectedFile = null;
-    let processedRows = [];
-    let fileInput, dropzone, processBtn, downloadBtn, clearBtn, statusEl, fileMeta, sequenceInput;
+    function splitDelimitedLine(line, delim) {
+      const out = [];
+      let cur = "", inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === delim && !inQuotes) {
+          out.push(cur); cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur);
+      return out;
+    }
 
-    const setStatus = (msg, type='') => { statusEl.className = 'status' + (type ? ' ' + type : ''); statusEl.textContent = msg; };
     const sanitizeSeq = (seq) => (seq || '').toUpperCase().replace(/\s+/g, '').replace(/[^A-Z]/g, '');
     const hasOnlyKnownAA = (seq) => /^[ACDEFGHIKLMNPQRSTVWY]+$/.test(seq);
     const molecularWeight = (seq) => ([...seq].reduce((s, aa) => s + (aaWeights[aa] || 0), 0) - (seq.length - 1) * 18.01528) / 1000;
 
-    function calculatePI(seq, epsilon = 1e-4) { const nTerm = nTermPka[seq[0]] || 7.5; const last = seq[seq.length - 1]; const cTerm = cTermPka[last] || cTermDefault; const counts = Object.fromEntries([...'KRHDECY'].map(aa => [aa, [...seq].filter(x => x === aa).length])); if (last === 'D' || last === 'E') counts[last] = Math.max(0, counts[last] - 1); const posGroups = [...'KRH'].filter(aa => counts[aa] > 0).map(aa => [pKaFixed[aa], counts[aa]]); posGroups.push([nTerm, 1]); const negGroups = [...'DECY'].filter(aa => counts[aa] > 0).map(aa => [pKaFixed[aa], counts[aa]]); negGroups.push([cTerm, 1]); const netCharge = (ph) => posGroups.reduce((a,[pk,c]) => a + c/(1+10**(ph-pk)),0) - negGroups.reduce((a,[pk,c]) => a + c/(1+10**(pk-ph)),0); const bisect = (low, high) => { const mid = (low + high) / 2; if ((high - low) < epsilon) return mid; return netCharge(mid) > 0 ? bisect(mid, high) : bisect(low, mid); }; return Number(bisect(4, 12).toFixed(2)); }
+    function calculatePI(seq, epsilon = 1e-4) {
+      const nTerm = nTermPka[seq[0]] || 7.5;
+      const last = seq[seq.length - 1];
+      const cTerm = cTermPka[last] || cTermDefault;
+      const counts = Object.fromEntries([...'KRHDECY'].map(aa => [aa, [...seq].filter(x => x === aa).length]));
+      if (last === 'D' || last === 'E') counts[last] = Math.max(0, counts[last] - 1);
+      const posGroups = [...'KRH'].filter(aa => counts[aa] > 0).map(aa => [pKaFixed[aa], counts[aa]]);
+      posGroups.push([nTerm, 1]);
+      const negGroups = [...'DECY'].filter(aa => counts[aa] > 0).map(aa => [pKaFixed[aa], counts[aa]]);
+      negGroups.push([cTerm, 1]);
+      const netCharge = (ph) => posGroups.reduce((a,[pk,c]) => a + c/(1+10**(ph-pk)),0) - negGroups.reduce((a,[pk,c]) => a + c/(1+10**(pk-ph)),0);
+      const bisect = (low, high) => { const mid = (low + high) / 2; if ((high - low) < epsilon) return mid; return netCharge(mid) > 0 ? bisect(mid, high) : bisect(low, mid); };
+      return Number(bisect(4, 12).toFixed(2));
+    }
     const extinctionCoefficient = (seq) => (((seq.match(/W/g)?.length || 0) * aaExt.W + (seq.match(/Y/g)?.length || 0) * aaExt.Y + Math.floor((seq.match(/C/g)?.length || 0) / 2) * aaExt.C) / ([...seq].reduce((s,aa)=>s+(aaWeights[aa]||0),0) - (seq.length - 1) * 18.01528));
-    const instabilityIndex = (seq) => (10 / seq.length) * [...Array(seq.length - 1)].reduce((acc, _, i) => acc + (DIWV[seq[i]]?.[seq[i + 1]] ?? 0), 0);
+    const instabilityIndex = (seq) => (10 / seq.length) * [...Array(Math.max(0, seq.length - 1))].reduce((acc, _, i) => acc + (DIWV[seq[i]]?.[seq[i + 1]] ?? 0), 0);
     const aliphaticIndex = (seq) => ((seq.match(/A/g)?.length || 0) + 2.9 * (seq.match(/V/g)?.length || 0) + 3.9 * ((seq.match(/I/g)?.length || 0) + (seq.match(/L/g)?.length || 0))) / seq.length * 100;
     const halfLife = (seq) => 'AGMSTV'.includes(seq[0]) ? '>30 hours' : 'ILNQC'.includes(seq[0]) ? '10 hours' : 'RKHFYW'.includes(seq[0]) ? '2 minutes' : 'DE'.includes(seq[0]) ? '3 minutes' : 'Unknown';
 
     const calcRow = (id, seq) => ({ ID: id, sequence_mod: seq, Length: seq.length, 'MW (kDa)': Number(molecularWeight(seq).toFixed(2)), pI: calculatePI(seq), Extinction_Coefficient: Number(extinctionCoefficient(seq).toFixed(3)), Instability_Index: Number(instabilityIndex(seq).toFixed(2)), Aliphatic_Index: Number(aliphaticIndex(seq).toFixed(2)), Half_life: halfLife(seq) });
 
-    function parseFasta(text) { const lines = text.split(/\r?\n/); const rows = []; let header = null, seq = ''; const pushSeq = () => { if (!header) return; const clean = sanitizeSeq(seq); if (clean) rows.push({ id: header, seq: clean }); }; for (const ln of lines) { if (ln.startsWith('>')) { pushSeq(); header = ln.slice(1).trim() || `seq_${rows.length + 1}`; seq = ''; } else seq += ln; } pushSeq(); return rows; }
-    function parseDelimited(text) { const lines = text.split(/\r?\n/).filter(Boolean); if (!lines.length) return []; const delim = lines[0].split('\t').length > lines[0].split(',').length ? '\t' : ','; const head = lines[0].split(delim).map(x => x.trim()); const seqCol = findSequenceColumn(head); if (!seqCol) return []; const seqIdx = head.indexOf(seqCol); const idCol = findIdColumn(head, seqCol); const idIdx = idCol ? head.indexOf(idCol) : -1; return lines.slice(1).map((ln, i) => { const cols = ln.split(delim); return { id: (idIdx >= 0 && cols[idIdx] ? cols[idIdx] : `row_${i + 1}`).trim(), seq: sanitizeSeq(cols[seqIdx] || '') }; }).filter(r => r.seq); }
-    function parseTxt(text) { if (/^>/m.test(text)) return parseFasta(text); const delimited = parseDelimited(text); if (delimited.length) return delimited; return text.split(/\r?\n/).map((ln, i) => ({ id: `line_${i + 1}`, seq: sanitizeSeq(ln) })).filter(r => r.seq); }
+    function parseFasta(text) {
+      const lines = text.split(/\r?\n/);
+      const rows = []; let header = null, seq = '';
+      const pushSeq = () => { if (!header) return; const clean = sanitizeSeq(seq); if (clean) rows.push({ id: header, seq: clean }); };
+      for (const ln of lines) {
+        if (ln.startsWith('>')) { pushSeq(); header = ln.slice(1).trim() || `seq_${rows.length + 1}`; seq = ''; }
+        else seq += ln;
+      }
+      pushSeq(); return rows;
+    }
+
+    function parseDelimited(text) {
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      if (!lines.length) return [];
+      const delim = lines[0].split('\t').length > lines[0].split(',').length ? '\t' : ',';
+      const head = splitDelimitedLine(lines[0], delim).map(x => x.trim());
+      const seqCol = findSequenceColumn(head);
+      if (!seqCol) return [];
+      const seqIdx = head.indexOf(seqCol);
+      const idCol = findIdColumn(head, seqCol);
+      const idIdx = idCol ? head.indexOf(idCol) : -1;
+      return lines.slice(1).map((ln, i) => {
+        const cols = splitDelimitedLine(ln, delim);
+        return { id: (idIdx >= 0 && cols[idIdx] ? cols[idIdx] : `row_${i + 1}`).trim(), seq: sanitizeSeq(cols[seqIdx] || '') };
+      }).filter(r => r.seq);
+    }
+
+    function parseTxt(text) {
+      if (/^>/m.test(text)) return parseFasta(text);
+      const delimited = parseDelimited(text);
+      if (delimited.length) return delimited;
+      return text.split(/\r?\n/).map((ln, i) => ({ id: `line_${i + 1}`, seq: sanitizeSeq(ln) })).filter(r => r.seq);
+    }
+
     function parseXlsx(arrayBuffer) {
+      if (typeof XLSX === 'undefined') throw new Error('Excel parser (SheetJS) failed to load.');
       const wb = XLSX.read(arrayBuffer, { type: 'array' });
       for (const sheetName of wb.SheetNames) {
         const sheet = wb.Sheets[sheetName];
@@ -218,52 +816,267 @@ You can also paste one sequence per line."></textarea>
       return [];
     }
 
-    function parsePasted(text) { if (!text.trim()) return []; if (/^>/m.test(text)) return parseFasta(text); const delimited = parseDelimited(text); if (delimited.length) return delimited; return text.split(/\r?\n/).map((ln, i) => ({ id: `pasted_${i + 1}`, seq: sanitizeSeq(ln) })).filter(r => r.seq); }
+    function parsePasted(text) {
+      if (!text.trim()) return [];
+      if (/^>/m.test(text)) return parseFasta(text);
+      const delimited = parseDelimited(text);
+      if (delimited.length) return delimited;
+      return text.split(/\r?\n/).map((ln, i) => ({ id: `pasted_${i + 1}`, seq: sanitizeSeq(ln) })).filter(r => r.seq);
+    }
 
-    function renderTable(rows) { const table = document.getElementById('resultTable'); const thead = table.querySelector('thead'); const tbody = table.querySelector('tbody'); tbody.innerHTML = ''; if (!rows.length) {thead.innerHTML = '<tr><th>No valid sequences found.</th></tr>'; return;} const cols = Object.keys(rows[0]); thead.innerHTML = '<tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr>'; rows.forEach(r => { const tr = document.createElement('tr'); tr.innerHTML = cols.map(c => `<td class="${c === 'sequence_mod' ? 'mono' : ''}">${String(r[c])}</td>`).join(''); tbody.appendChild(tr); }); }
-    const toCsv = (rows) => !rows.length ? '' : [Object.keys(rows[0]).join(','), ...rows.map(r => Object.keys(rows[0]).map(c => { const s = String(r[c] ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(','))].join('\n');
-    const setSummary = (inputN, validN, outputN) => { document.getElementById('summary').hidden = false; nInput.textContent = inputN; nValid.textContent = validN; nOutput.textContent = outputN; };
+    let selectedFile = null;
+    let lastRawRows = [];
+    let processedRows = [];
+    let sortKey = null;
+    let sortDir = 1;
+    let userEditedFilename = false;
 
-    function setProcessState() { processBtn.disabled = !(selectedFile || sequenceInput.value.trim()); }
+    const $ = (id) => document.getElementById(id);
+
+    function setStatus(msg, type = '') {
+      const el = $('status');
+      el.className = 'status' + (type ? ' ' + type : '');
+      el.textContent = msg;
+    }
+
+    function escapeSpreadsheetCell(val, isNumeric) {
+      let s = String(val ?? '');
+      if (!isNumeric && /^[=+\-@]/.test(s)) s = "'" + s;
+      return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+
+    function toDelimited(rows, delim = ',') {
+      if (!rows.length) return '';
+      const keys = Object.keys(rows[0]);
+      const header = keys.join(delim);
+      const body = rows.map(r => keys.map(k => delim === '\t'
+        ? String(r[k] ?? '').replace(/[\t\r\n]/g, ' ')
+        : escapeSpreadsheetCell(r[k], typeof r[k] === 'number')
+      ).join(delim));
+      return [header, ...body].join('\n');
+    }
+
+    function sanitizeFilename(raw) {
+      const cleaned = String(raw || '').trim().replace(/\.csv$/i, '').replace(/[\\/:*?"<>|]+/g, '_').trim();
+      return (cleaned || 'proTham_protparam') + '.csv';
+    }
+
+    function renderTable() {
+      const table = $('resultTable');
+      const empty = $('emptyState');
+      if (!processedRows.length) {
+        table.hidden = true;
+        empty.hidden = false;
+        return;
+      }
+      empty.hidden = true;
+      table.hidden = false;
+
+      const q = $('filterInput').value.trim().toLowerCase();
+      let rows = q ? processedRows.filter(r => r.ID.toLowerCase().includes(q) || r.sequence_mod.toLowerCase().includes(q)) : [...processedRows];
+      if (sortKey) {
+        rows.sort((a, b) => {
+          const av = a[sortKey], bv = b[sortKey];
+          if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * sortDir;
+          return String(av).localeCompare(String(bv)) * sortDir;
+        });
+      }
+
+      const thead = table.querySelector('thead');
+      const tbody = table.querySelector('tbody');
+      thead.textContent = '';
+      tbody.textContent = '';
+
+      const htr = document.createElement('tr');
+      COLS.forEach(col => {
+        const th = document.createElement('th');
+        th.className = 'sortable';
+        th.textContent = col.label;
+        const ind = document.createElement('span');
+        ind.className = 'sort-ind';
+        ind.textContent = sortKey === col.key ? (sortDir === 1 ? '↑' : '↓') : '';
+        th.appendChild(ind);
+        th.addEventListener('click', () => {
+          if (sortKey === col.key) sortDir *= -1; else { sortKey = col.key; sortDir = 1; }
+          renderTable();
+        });
+        htr.appendChild(th);
+      });
+      thead.appendChild(htr);
+
+      rows.forEach(r => {
+        const tr = document.createElement('tr');
+        COLS.forEach(col => {
+          const td = document.createElement('td');
+          if (col.type === 'num') td.className = 'num';
+          if (col.type === 'seq') { td.className = 'seq'; td.title = r[col.key]; }
+          td.textContent = String(r[col.key]);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function computeFromRawRows(rawRows) {
+      const prefixRaw = $('prependInput').value.trim();
+      const suffixRaw = $('appendInput').value.trim();
+      const prefix = sanitizeSeq(prefixRaw);
+      const suffix = sanitizeSeq(suffixRaw);
+
+      if (prefix && !hasOnlyKnownAA(prefix)) {
+        throw new Error(`Prepend contains unsupported amino acid(s): ${[...new Set([...prefix].filter(c => !aaWeights[c]))].join(', ')}`);
+      }
+      if (suffix && !hasOnlyKnownAA(suffix)) {
+        throw new Error(`Append contains unsupported amino acid(s): ${[...new Set([...suffix].filter(c => !aaWeights[c]))].join(', ')}`);
+      }
+
+      const valid = [], skipped = [];
+      for (const r of rawRows) {
+        const fullSeq = prefix + r.seq + suffix;
+        if (hasOnlyKnownAA(fullSeq)) valid.push({ id: r.id, seq: fullSeq });
+        else {
+          const bad = [...new Set([...fullSeq].filter(c => !aaWeights[c]))].join(', ');
+          skipped.push(`${r.id} (unsupported residue: ${bad})`);
+        }
+      }
+
+      processedRows = valid.map(r => calcRow(r.id, r.seq));
+      $('summary').hidden = false;
+      $('nInput').textContent = rawRows.length;
+      $('nValid').textContent = valid.length;
+      $('nSkipped').textContent = skipped.length;
+
+      const skippedBox = $('skippedBox');
+      if (skipped.length) {
+        skippedBox.hidden = false;
+        $('skippedSummary').textContent = `${skipped.length} sequence(s) skipped due to non-standard residues`;
+        const ul = $('skippedList');
+        ul.textContent = '';
+        skipped.forEach(item => { const li = document.createElement('li'); li.textContent = item; ul.appendChild(li); });
+      } else {
+        skippedBox.hidden = true;
+      }
+
+      const hasRows = processedRows.length > 0;
+      $('downloadBtn').disabled = !hasRows;
+      $('copyBtn').disabled = !hasRows;
+      $('filterInput').disabled = !hasRows;
+      renderTable();
+
+      const flankNote = (prefix || suffix)
+        ? ` (with ${[prefix ? `N-term +${prefix}` : '', suffix ? `C-term +${suffix}` : ''].filter(Boolean).join(', ')})`
+        : '';
+      setStatus(
+        hasRows ? `Analysed ${processedRows.length} sequence(s)${flankNote}.` : 'No valid sequences (standard 20 amino acids only).',
+        hasRows ? 'ok' : 'err'
+      );
+    }
+
+    async function runAnalysis() {
+      try {
+        setStatus('Analysing…');
+        let seqRows = [];
+        if (selectedFile) {
+          const name = selectedFile.name.toLowerCase();
+          if (name.endsWith('.fasta') || name.endsWith('.fa') || name.endsWith('.faa')) seqRows = seqRows.concat(parseFasta(await selectedFile.text()));
+          else if (name.endsWith('.csv') || name.endsWith('.tsv')) seqRows = seqRows.concat(parseDelimited(await selectedFile.text()));
+          else if (name.endsWith('.txt')) seqRows = seqRows.concat(parseTxt(await selectedFile.text()));
+          else if (name.endsWith('.xlsx') || name.endsWith('.xls')) seqRows = seqRows.concat(parseXlsx(await selectedFile.arrayBuffer()));
+          else throw new Error('Unsupported file type.');
+        }
+        if ($('sequenceInput').value.trim()) seqRows = seqRows.concat(parsePasted($('sequenceInput').value));
+        if (!seqRows.length) throw new Error('No sequences found in file or pasted input.');
+        lastRawRows = seqRows;
+        computeFromRawRows(lastRawRows);
+      } catch (err) {
+        processedRows = [];
+        $('downloadBtn').disabled = true;
+        $('copyBtn').disabled = true;
+        $('filterInput').disabled = true;
+        renderTable();
+        setStatus(`Error: ${err.message}`, 'err');
+      }
+    }
+
+    function updateDefaultFilename() {
+      if (userEditedFilename) return;
+      const stem = selectedFile ? selectedFile.name.replace(/\.[^.]+$/, '') : 'proTham';
+      $('filenameInput').value = `${stem}_protparam`;
+    }
 
     function bindUi() {
-      fileInput = document.getElementById('fileInput'); dropzone = document.getElementById('dropzone'); processBtn = document.getElementById('processBtn'); downloadBtn = document.getElementById('downloadBtn'); clearBtn = document.getElementById('clearBtn'); statusEl = document.getElementById('status'); fileMeta = document.getElementById('fileMeta'); sequenceInput = document.getElementById('sequenceInput');
+      const setProcessState = () => { $('processBtn').disabled = !(selectedFile || $('sequenceInput').value.trim()); };
 
-      sequenceInput.addEventListener('input', setProcessState);
-      fileInput.addEventListener('change', () => { selectedFile = fileInput.files[0] || null; fileMeta.textContent = selectedFile ? `${selectedFile.name} · ${(selectedFile.size / 1024).toFixed(1)} KB` : 'No file selected.'; setProcessState(); setStatus(selectedFile ? 'File selected. You can also combine with pasted sequences.' : ''); });
+      $('sequenceInput').addEventListener('input', setProcessState);
+      $('filenameInput').addEventListener('input', () => { userEditedFilename = true; });
 
-      ['dragenter','dragover'].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add('drag'); }));
-      ['dragleave','drop'].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.remove('drag'); }));
-      dropzone.addEventListener('drop', e => { selectedFile = e.dataTransfer.files[0] || null; fileInput.files = e.dataTransfer.files; fileMeta.textContent = selectedFile ? `${selectedFile.name} · ${(selectedFile.size / 1024).toFixed(1)} KB` : 'No file selected.'; setProcessState(); if (selectedFile) setStatus('File selected. You can also combine with pasted sequences.'); });
-
-      processBtn.addEventListener('click', async () => {
+      const onFlankChange = () => {
+        if (!lastRawRows.length) return;
         try {
-          setStatus('Processing...');
-          let seqRows = [];
-          if (selectedFile) {
-            const name = selectedFile.name.toLowerCase();
-            if (name.endsWith('.fasta') || name.endsWith('.fa') || name.endsWith('.faa')) seqRows = seqRows.concat(parseFasta(await selectedFile.text()));
-            else if (name.endsWith('.csv')) seqRows = seqRows.concat(parseDelimited(await selectedFile.text()));
-            else if (name.endsWith('.txt')) seqRows = seqRows.concat(parseTxt(await selectedFile.text()));
-            else if (name.endsWith('.xlsx') || name.endsWith('.xls')) seqRows = seqRows.concat(parseXlsx(await selectedFile.arrayBuffer()));
-            else throw new Error('Unsupported file type.');
-          }
-          if (sequenceInput.value.trim()) seqRows = seqRows.concat(parsePasted(sequenceInput.value));
-          if (!seqRows.length) throw new Error('No sequences found in file/pasted input.');
-
-          const valid = seqRows.filter(r => hasOnlyKnownAA(r.seq));
-          processedRows = valid.map(r => calcRow(r.id, r.seq));
-          renderTable(processedRows);
-          setSummary(seqRows.length, valid.length, processedRows.length);
-          downloadBtn.disabled = processedRows.length === 0;
-          setStatus(processedRows.length ? `Done. Processed ${processedRows.length} sequence(s).` : 'No valid amino-acid sequences detected (ACDEFGHIKLMNPQRSTVWY only).', processedRows.length ? 'ok' : 'err');
+          computeFromRawRows(lastRawRows);
         } catch (err) {
-          processedRows = []; downloadBtn.disabled = true; renderTable([]); setStatus(`Error: ${err.message}`, 'err');
+          setStatus(`Error: ${err.message}`, 'err');
+        }
+      };
+      $('prependInput').addEventListener('input', onFlankChange);
+      $('appendInput').addEventListener('input', onFlankChange);
+
+      $('fileInput').addEventListener('change', () => {
+        selectedFile = $('fileInput').files[0] || null;
+        $('fileMeta').textContent = selectedFile ? `${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)` : '';
+        updateDefaultFilename();
+        setProcessState();
+      });
+
+      ['dragenter', 'dragover'].forEach(evt => $('dropzone').addEventListener(evt, e => { e.preventDefault(); $('dropzone').classList.add('drag'); }));
+      ['dragleave', 'drop'].forEach(evt => $('dropzone').addEventListener(evt, e => { e.preventDefault(); $('dropzone').classList.remove('drag'); }));
+      $('dropzone').addEventListener('drop', e => {
+        selectedFile = e.dataTransfer.files[0] || null;
+        $('fileInput').files = e.dataTransfer.files;
+        $('fileMeta').textContent = selectedFile ? `${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)` : '';
+        updateDefaultFilename();
+        setProcessState();
+      });
+
+      const loadSample = () => {
+        $('sequenceInput').value = SAMPLE_FASTA;
+        setProcessState();
+        runAnalysis();
+      };
+
+      $('processBtn').addEventListener('click', runAnalysis);
+      $('exampleBtn').addEventListener('click', loadSample);
+      $('emptyExampleBtn').addEventListener('click', loadSample);
+      $('filterInput').addEventListener('input', renderTable);
+
+      $('copyBtn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(toDelimited(processedRows, '\t'));
+          setStatus('Copied TSV table to clipboard.', 'ok');
+        } catch {
+          setStatus('Could not copy to clipboard.', 'err');
         }
       });
 
-      downloadBtn.addEventListener('click', () => { const csv = toCsv(processedRows); const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); const stem = (selectedFile?.name || 'proTham').replace(/\.[^.]+$/, ''); a.href = url; a.download = `${stem}_protparam.csv`; a.click(); URL.revokeObjectURL(url); });
-      clearBtn.addEventListener('click', () => { selectedFile = null; processedRows = []; fileInput.value = ''; sequenceInput.value = ''; fileMeta.textContent = 'No file selected.'; processBtn.disabled = true; downloadBtn.disabled = true; document.getElementById('summary').hidden = true; document.querySelector('#resultTable thead').innerHTML = '<tr><th>Load a file or paste sequences to begin.</th></tr>'; document.querySelector('#resultTable tbody').innerHTML = ''; setStatus(''); });
+      $('downloadBtn').addEventListener('click', () => {
+        const csv = toDelimited(processedRows, ',');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = sanitizeFilename($('filenameInput').value);
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      $('clearBtn').addEventListener('click', () => {
+        selectedFile = null; lastRawRows = []; processedRows = []; sortKey = null; userEditedFilename = false;
+        $('fileInput').value = ''; $('sequenceInput').value = ''; $('filterInput').value = '';
+        $('prependInput').value = ''; $('appendInput').value = ''; $('filenameInput').value = 'proTham_protparam';
+        $('fileMeta').textContent = ''; $('summary').hidden = true; $('skippedBox').hidden = true;
+        $('processBtn').disabled = true; $('downloadBtn').disabled = true; $('copyBtn').disabled = true; $('filterInput').disabled = true;
+        renderTable(); setStatus('');
+      });
     }
 
     if (typeof document !== 'undefined') bindUi();
