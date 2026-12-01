@@ -20,6 +20,7 @@
 body {
   margin: 0;
   min-height: 100dvh;
+  color: var(--ink);
   background:
     radial-gradient(64rem 42rem at 6% -10%, rgba(207, 227, 223, 0.45), transparent 60%),
     radial-gradient(56rem 40rem at 96% 12%, rgba(212, 230, 238, 0.42), transparent 58%),
@@ -896,13 +897,30 @@ button:focus-visible {
 /* ── Tham Lab Tools Eucalyptus Mist modernization & new feature styles ── */
 .topbar {
   height: auto;
-  padding: 13px 28px;
-  background: rgba(248, 251, 250, 0.85);
+  padding: 12px 22px;
+  background: rgba(248, 251, 250, 0.88);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   position: sticky;
   top: 0;
   z-index: 20;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.top-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 1100px) {
+  .privacy {
+    display: none;
+  }
+}
+h1, h2, h3, strong, b, summary, label {
+  color: var(--ink);
+}
+.brand small, .help, .lede, .privacy, .muted {
+  color: var(--muted);
 }
 .brand-mark {
   width: 32px;
