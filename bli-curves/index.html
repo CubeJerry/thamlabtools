@@ -190,6 +190,14 @@
                   </select></label
                 >
                 <label>Plot group / export table<select id="plotSelect"></select></label>
+                <label>Show curves<select id="peakFilter">
+                  <option value="all">All</option>
+                  <option value="top5">Top 5 by peak</option>
+                  <option value="top8">Top 8 by peak</option>
+                  <option value="top12">Top 12 by peak</option>
+                  <option value="thresh">Peak ≥ threshold</option>
+                </select></label>
+                <label id="peakThreshWrap" class="hidden">Min peak (nm)<input id="peakThreshold" type="number" step="0.05" value="0.2" style="width:84px" /></label>
               </div>
             </div>
             <div id="activeTransforms" class="notice hidden"></div>
@@ -391,7 +399,22 @@
               </div>
               <button id="resetNamesBtn" class="quiet">Reset names</button>
             </div>
-            <p class="help">Assign the same antigen / plot group to curves you want on one graph.</p>
+            <details class="batch-tools" open>
+              <summary>Quick assign targets &amp; mirror sample names</summary>
+              <div class="batch-grid">
+                <label>Targets / plot groups (comma-separated)<input id="batchTargets" placeholder="e.g. CD200R, Isotype" /></label>
+                <label>Pattern<select id="batchPattern">
+                  <option value="split">Split evenly into blocks</option>
+                  <option value="block">Repeat every N curves</option>
+                  <option value="alternate">Alternate per curve (A, B, A, B…)</option>
+                </select></label>
+                <label id="batchBlockWrap" class="hidden">Block size N<input id="batchBlockSize" type="number" min="1" max="96" value="8" /></label>
+                <div class="batch-actions">
+                  <button id="applyTargetsBtn" class="primary small" type="button">Apply targets</button>
+                  <button id="mirrorNamesBtn" class="quiet small" type="button" title="Copy curve names from the first target group onto all other target groups in order">Mirror names across targets</button>
+                </div>
+              </div>
+            </details>
             <div id="seriesNames" class="series-names hidden"></div>
             <details id="dilutionTools" class="hidden concentration-tools">
               <summary>Assign concentration labels</summary>

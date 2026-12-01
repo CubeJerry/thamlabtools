@@ -445,7 +445,7 @@
       const zeroBaseline = $("zeroBaseline")?.checked || false;
       const refCurveId = $("refCurveSelect")?.value || "";
       const smoothWindow = Number($("smoothWindow")?.value) || 1;
-      const series = Processing
+      const processedAll = Processing
         ? Processing.processSeries(rawSeries, {
             zeroBaseline,
             refCurveId,
@@ -453,6 +453,35 @@
             hideRef: true,
           })
         : rawSeries;
+
+      const peakFilter = $("peakFilter")?.value || "all";
+      show("peakThreshWrap", peakFilter === "thresh");
+      let series = processedAll;
+      let filterNote = "";
+      if (Processing && peakFilter !== "all" && processedAll.length) {
+        const stats = Processing.summarizeSeries(processedAll);
+        const byId = new Map(stats.map((s) => [s.id, s.peak ?? -Infinity]));
+        if (peakFilter === "thresh") {
+          const thresh = Number($("peakThreshold")?.value);
+          if (Number.isFinite(thresh)) {
+            series = processedAll.filter((s) => (byId.get(s.id) ?? -Infinity) >= thresh);
+            filterNote = `Peak ≥ ${thresh} nm (${series.length}/${processedAll.length})`;
+          }
+        } else {
+          const limit = Number(peakFilter.replace("top", "")) || 8;
+          if (processedAll.length > limit) {
+            const topIds = new Set(
+              [...stats]
+                .sort((a, b) => (b.peak ?? -Infinity) - (a.peak ?? -Infinity))
+                .slice(0, limit)
+                .map((s) => s.id),
+            );
+            series = processedAll.filter((s) => topIds.has(s.id));
+            filterNote = `Top ${limit} by peak (${series.length}/${processedAll.length})`;
+          }
+        }
+      }
+
       const kineticEnabled = $("enableKineticFit")?.checked || false;
       const tdNum = Number(opts.phaseTime);
       const kineticFit =
@@ -461,6 +490,7 @@
           : null;
 
       const activeNotes = [];
+      if (filterNote) activeNotes.push(filterNote);
       if (zeroBaseline) activeNotes.push("Baseline zeroed (0–5 s)");
       if (refCurveId) {
         const refName = rawSeries.find((s) => s.id === refCurveId)?.name || "reference";
@@ -469,7 +499,7 @@
       if (smoothWindow > 1) activeNotes.push(`Smoothed (${smoothWindow}-pt moving avg)`);
       if (kineticFit) activeNotes.push(`1:1 Langmuir overlay (td = ${tdNum} s)`);
       $("activeTransforms").textContent = activeNotes.length
-        ? `Active plot transforms: ${activeNotes.join(" · ")}`
+        ? `Active view: ${activeNotes.join(" · ")}`
         : "";
       show("activeTransforms", activeNotes.length > 0);
 
@@ -1279,11 +1309,74 @@
   for (const kind of ["svg", "png", "xlsx", "pzfx", "csv"])
     $(`${kind}Btn`).addEventListener("click", () => runExport(kind));
   $("copyPngBtn").addEventListener("click", () => runExport("copyPng"));
-  for (const id of ["zeroBaseline", "refCurveSelect", "smoothWindow", "enableKineticFit"])
-    $(id).addEventListener("change", () => {
+  for (const id of ["zeroBaseline", "refCurveSelect", "smoothWindow", "enableKineticFit", "peakFilter", "peakThreshold"])
+    $(id)?.addEventListener("change", () => {
       changed();
       renderFigure();
     });
+  $("peakThreshold")?.addEventListener("input", () => {
+    changed();
+    renderFigure();
+  });
+  $("batchPattern")?.addEventListener("change", () => {
+    show("batchBlockWrap", $("batchPattern").value === "block");
+  });
+  $("applyTargetsBtn")?.addEventListener("click", () => {
+    const targets = ($("batchTargets").value || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!targets.length) {
+      message("Enter at least one target name separated by commas (e.g. CD200R, Isotype).", true);
+      return;
+    }
+    const curves = visibleCurves();
+    if (!curves.length) return;
+    const pattern = $("batchPattern").value;
+    const blockSize = Math.max(1, parseInt($("batchBlockSize").value, 10) || 8);
+    curves.forEach((c, idx) => {
+      let tIdx = 0;
+      if (pattern === "split") {
+        const size = Math.ceil(curves.length / targets.length);
+        tIdx = Math.min(targets.length - 1, Math.floor(idx / size));
+      } else if (pattern === "block") {
+        tIdx = Math.floor(idx / blockSize) % targets.length;
+      } else {
+        tIdx = idx % targets.length;
+      }
+      c.meta.antigen = targets[tIdx];
+    });
+    changed();
+    render();
+    message(`Assigned ${targets.length} target group${targets.length === 1 ? "" : "s"} across ${curves.length} curves.`);
+  });
+  $("mirrorNamesBtn")?.addEventListener("click", () => {
+    const curves = visibleCurves();
+    const groups = new Map();
+    for (const c of curves) {
+      const g = (c.meta.antigen || "").trim() || "(default)";
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(c);
+    }
+    const list = [...groups.values()];
+    if (list.length < 2) {
+      message("Assign at least 2 target groups first before mirroring sample names.", true);
+      return;
+    }
+    const template = list[0];
+    let updated = 0;
+    for (let g = 1; g < list.length; g++) {
+      list[g].forEach((c, idx) => {
+        if (template[idx]) {
+          c.meta.name = template[idx].meta.name;
+          updated++;
+        }
+      });
+    }
+    changed();
+    render();
+    message(`Mirrored ${template.length} sample names onto ${list.length - 1} other target group${list.length === 2 ? "" : "s"} (${updated} curves updated).`);
+  });
   $("plot").addEventListener("mousemove", (e) => {
     const svgEl = $("plot").querySelector("svg");
     const hr = $("hoverReadout");

@@ -1143,3 +1143,48 @@ h1, h2, h3, strong, b, summary, label {
   font-size: 13.5px;
   color: var(--muted);
 }
+
+.batch-tools {
+  margin: 10px 0 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+}
+.batch-tools summary {
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 13px;
+  color: var(--ink);
+}
+.batch-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  margin-top: 10px;
+}
+.batch-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  flex: 1 1 180px;
+}
+.batch-grid input,
+.batch-grid select {
+  min-height: 34px;
+  border: 1px solid #b6c8cf;
+  border-radius: 6px;
+  padding: 5px 8px;
+  background: #ffffff;
+  color: var(--ink);
+}
+.batch-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
