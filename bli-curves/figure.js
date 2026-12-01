@@ -58,6 +58,9 @@
       showFit: false,
       showLegend: true,
       grid: false,
+      showZeroLine: false,
+      showPhaseLabels: false,
+      kineticOverlay: null,
       phaseTime: null,
       ...input,
     };
@@ -302,7 +305,7 @@
     const [yMinLabel, yMaxLabel] = distinctLabels([yMin, yMax]);
     const description = `${series.length} selected curve${series.length === 1 ? "" : "s"}. ${options.xLabel || "X"} from ${xMinLabel} to ${xMaxLabel}; ${options.yLabel || "Y"} from ${yMinLabel} to ${yMaxLabel}. ${hasFits ? "Solid lines show imported data; dotted lines show imported fits. " : ""}Missing values break the traces. No smoothing or interpolation is applied.`;
     const svg = [
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${coordinate(options.width)}" height="${coordinate(height)}" viewBox="0 0 ${coordinate(options.width)} ${coordinate(height)}" role="img" aria-labelledby="bli-figure-title bli-figure-description">`,
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${coordinate(options.width)}" height="${coordinate(height)}" viewBox="0 0 ${coordinate(options.width)} ${coordinate(height)}" data-left="${coordinate(left)}" data-top="${coordinate(top)}" data-pw="${coordinate(plotWidth)}" data-ph="${coordinate(plotHeight)}" data-xmin="${xMin}" data-xmax="${xMax}" data-ymin="${yMin}" data-ymax="${yMax}" role="img" aria-labelledby="bli-figure-title bli-figure-description">`,
       `<title id="bli-figure-title">${escapeXml(title)}</title><desc id="bli-figure-description">${escapeXml(description)}</desc>`,
       `<rect width="100%" height="100%" fill="#ffffff"/>`,
       `<defs><clipPath id="bli-plot-clip"><rect x="${coordinate(left)}" y="${coordinate(top)}" width="${coordinate(plotWidth)}" height="${coordinate(plotHeight)}"/></clipPath></defs>`,
@@ -352,14 +355,30 @@
         `<text transform="translate(18 ${coordinate(top + plotHeight / 2)}) rotate(-90)" text-anchor="middle">${escapeXml(options.yLabel)}</text>`,
       );
     svg.push('<g clip-path="url(#bli-plot-clip)">');
+    if (options.showZeroLine && yMin <= 0 && yMax >= 0) {
+      const y0 = coordinate(yMap(0));
+      svg.push(
+        `<path class="zero-baseline" d="M${coordinate(left)} ${y0}H${coordinate(plotRight)}" stroke="#8ea4a2" stroke-width="1" stroke-dasharray="4 4" fill="none"/>`,
+      );
+    }
     if (
       options.phaseTime !== null &&
       options.phaseTime >= xMin &&
       options.phaseTime <= xMax
-    )
+    ) {
+      const px = coordinate(xMap(options.phaseTime));
       svg.push(
-        `<path class="phase-marker" d="M${coordinate(xMap(options.phaseTime))} ${coordinate(top)}V${coordinate(plotBottom)}" stroke="#66717a" stroke-width="1" stroke-dasharray="3 4"><title>Phase boundary at ${escapeXml(numberLabel(options.phaseTime))}</title></path>`,
+        `<path class="phase-marker" d="M${px} ${coordinate(top)}V${coordinate(plotBottom)}" stroke="#5f7876" stroke-width="1.2" stroke-dasharray="4 4"><title>Phase boundary at ${escapeXml(numberLabel(options.phaseTime))}</title></path>`,
       );
+      if (options.showPhaseLabels) {
+        svg.push(
+          `<text x="${coordinate((left + px) / 2)}" y="${coordinate(top + Math.max(14, font))}" text-anchor="middle" font-size="${Math.max(10, font - 2)}" font-weight="600" fill="#5f7876">Association</text>`,
+        );
+        svg.push(
+          `<text x="${coordinate((px + plotRight) / 2)}" y="${coordinate(top + Math.max(14, font))}" text-anchor="middle" font-size="${Math.max(10, font - 2)}" font-weight="600" fill="#5f7876">Dissociation</text>`,
+        );
+      }
+    }
     for (const item of series) {
       for (const kind of hasFits ? ["y", "fit"] : ["y"]) {
         let path = "",
@@ -394,6 +413,21 @@
         for (const [x, y] of isolated)
           svg.push(
             `<circle class="isolated-point" cx="${x}" cy="${y}" r="${Math.max(2, options.lineWidth)}" fill="${item.colour}"><title>${escapeXml(item.name)}${kind === "fit" ? " — imported fit" : ""}</title></circle>`,
+          );
+      }
+    }
+    if (options.kineticOverlay && options.kineticOverlay.size) {
+      for (const [curveId, fitInfo] of options.kineticOverlay.entries()) {
+        if (!fitInfo || !Array.isArray(fitInfo.points)) continue;
+        let path = "";
+        for (const p of fitInfo.points) {
+          if (!p || !finite(p.x) || !finite(p.y)) continue;
+          const x = coordinate(xMap(p.x)), y = coordinate(yMap(p.y));
+          if (Number.isFinite(x) && Number.isFinite(y)) path += `${path ? "L" : "M"}${x} ${y}`;
+        }
+        if (path)
+          svg.push(
+            `<path class="trace kinetic-fit" data-curve-id="${escapeXml(curveId)}" d="${path}" fill="none" stroke="#182929" stroke-width="${Math.max(1.2, options.lineWidth * 0.7)}" stroke-dasharray="5 3" stroke-opacity="0.82"/>`,
           );
       }
     }

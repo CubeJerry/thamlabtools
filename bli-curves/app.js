@@ -2,6 +2,7 @@
   "use strict";
   const Core = globalThis.BliCore;
   const Figure = globalThis.BliFigure;
+  const Processing = globalThis.BliProcessing;
   const $ = (id) => document.getElementById(id);
   const esc = (value) =>
     String(value ?? "").replace(
@@ -34,6 +35,7 @@
   };
   const figureDefaults = {
     figureTitle: "",
+    palettePreset: "okabe",
     xLabel: "Time (s)",
     yLabel: "Response (nm)",
     figureWidth: "900",
@@ -47,9 +49,12 @@
     phaseTime: "",
     showLegend: true,
     showGrid: false,
+    showZeroLine: true,
+    showPhaseLabels: true,
     pngScale: "3",
   };
   let lastSvg = "";
+  let lastRenderedSeries = [];
   let figureFrame = 0;
   const show = (id, visible) => $(id).classList.toggle("hidden", !visible);
   function message(text, error = false) {
@@ -356,14 +361,64 @@
         typeof figureDefaults[id] === "boolean" ? $(id).checked : $(id).value;
     return settings;
   }
+  function syncRefCurveOptions(series) {
+    const sel = $("refCurveSelect");
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML =
+      `<option value="">None (raw responses)</option>` +
+      series
+        .map(
+          (s) =>
+            `<option value="${esc(s.id)}" ${s.id === prev ? "selected" : ""}>Subtract ${esc(s.name)}</option>`,
+        )
+        .join("");
+    if (prev && !series.some((s) => s.id === prev)) sel.value = "";
+  }
+  function renderSummary(series, kineticFit, kineticEnabled) {
+    const tbody = $("summaryTable")?.querySelector("tbody");
+    if (!tbody || !Processing) return;
+    const stats = Processing.summarizeSeries(series);
+    tbody.innerHTML = stats
+      .map((s) => {
+        const fitInfo = kineticFit?.fitMap?.get(s.id);
+        const span =
+          s.tMin !== null && s.tMax !== null
+            ? `${Number(s.tMin.toFixed(1))}–${Number(s.tMax.toFixed(1))}`
+            : "—";
+        return `<tr><td><span class="swatch" style="background:${esc(s.colour)}"></span>${esc(s.name)}</td><td class="num">${s.concNm !== null ? Number(s.concNm.toFixed(2)) : "—"}</td><td class="num">${s.peak !== null ? s.peak.toFixed(3) : "—"}</td><td class="num">${s.end !== null ? s.end.toFixed(3) : "—"}</td><td class="num">${span}</td><td class="num">${s.count}</td><td class="num">${fitInfo ? fitInfo.r2.toFixed(4) : "—"}</td></tr>`;
+      })
+      .join("");
+    show("kineticsBanner", Boolean(kineticFit));
+    if (kineticFit) {
+      $("kpiKd").textContent =
+        kineticFit.kdNm < 1
+          ? `${(kineticFit.kdNm * 1000).toFixed(0)} pM`
+          : `${kineticFit.kdNm.toFixed(1)} nM`;
+      $("kpiKon").textContent = kineticFit.kon.toExponential(2);
+      $("kpiKoff").textContent = kineticFit.koff.toExponential(2);
+      $("kpiR2").textContent = kineticFit.globalR2.toFixed(4);
+      $("kineticsNote").textContent =
+        "Exploratory 1:1 Langmuir estimate across curves with parsed concentration labels (e.g. 200 nM).";
+      show("kineticsNote", true);
+    } else if (kineticEnabled) {
+      $("kineticsNote").textContent =
+        "To run the 1:1 Langmuir estimate, set a dissociation start time (click the plot or enter Phase marker td) and include concentration labels with units (e.g. 200 nM, 50 nM).";
+      show("kineticsNote", true);
+    } else {
+      show("kineticsNote", false);
+    }
+  }
   function renderFigure() {
     const table = currentTable();
     show("plotEmpty", !table);
     show("figureError", false);
     $("plot").innerHTML = "";
     lastSvg = "";
-    $("svgBtn").disabled = $("pngBtn").disabled = !table;
+    lastRenderedSeries = [];
+    $("svgBtn").disabled = $("pngBtn").disabled = $("copyPngBtn").disabled = !table;
     show("plotNotice", false);
+    show("activeTransforms", false);
     if (!table) return;
     const opts = figureSettings();
     try {
@@ -373,14 +428,51 @@
             `Check ${$(id).parentElement.textContent.trim()}: ${$(id).validationMessage}`,
           );
       const tableCurveIds = new Set(table.yColumns.map((c) => c.curveId));
-      const series = table.curves
+      const paletteName = opts.palettePreset || "okabe";
+      const rawSeries = table.curves
         .filter((c) => tableCurveIds.has(c.id))
-        .map((c) => ({
+        .map((c, idx) => ({
           id: c.id,
           name: c.label,
-          colour: c.colour,
+          concNm: Processing ? Processing.parseConcNm(c.label) ?? Processing.parseConcNm(c.block?.conc) : null,
+          colour:
+            paletteName === "okabe"
+              ? c.colour
+              : Processing.paletteColour(paletteName, idx),
           points: Core.toPoints(c.block, options().normaliseTime),
         }));
+      syncRefCurveOptions(rawSeries);
+      const zeroBaseline = $("zeroBaseline")?.checked || false;
+      const refCurveId = $("refCurveSelect")?.value || "";
+      const smoothWindow = Number($("smoothWindow")?.value) || 1;
+      const series = Processing
+        ? Processing.processSeries(rawSeries, {
+            zeroBaseline,
+            refCurveId,
+            smoothWindow,
+            hideRef: true,
+          })
+        : rawSeries;
+      const kineticEnabled = $("enableKineticFit")?.checked || false;
+      const tdNum = Number(opts.phaseTime);
+      const kineticFit =
+        kineticEnabled && Processing && opts.phaseTime !== "" && Number.isFinite(tdNum) && tdNum > 0
+          ? Processing.estimateLangmuir1to1(series, tdNum)
+          : null;
+
+      const activeNotes = [];
+      if (zeroBaseline) activeNotes.push("Baseline zeroed (0–5 s)");
+      if (refCurveId) {
+        const refName = rawSeries.find((s) => s.id === refCurveId)?.name || "reference";
+        activeNotes.push(`Reference subtracted (${refName})`);
+      }
+      if (smoothWindow > 1) activeNotes.push(`Smoothed (${smoothWindow}-pt moving avg)`);
+      if (kineticFit) activeNotes.push(`1:1 Langmuir overlay (td = ${tdNum} s)`);
+      $("activeTransforms").textContent = activeNotes.length
+        ? `Active plot transforms: ${activeNotes.join(" · ")}`
+        : "";
+      show("activeTransforms", activeNotes.length > 0);
+
       lastSvg = Figure.renderSvg(series, {
         title: opts.figureTitle.trim() || table.title,
         xLabel: opts.xLabel,
@@ -392,13 +484,18 @@
         showFit: options().includeFit,
         showLegend: opts.showLegend,
         grid: opts.showGrid,
+        showZeroLine: opts.showZeroLine,
+        showPhaseLabels: opts.showPhaseLabels,
+        kineticOverlay: kineticFit ? kineticFit.fitMap : null,
         xMin: opts.xMin,
         xMax: opts.xMax,
         yMin: opts.yMin,
         yMax: opts.yMax,
         phaseTime: opts.phaseTime,
       });
+      lastRenderedSeries = series;
       $("plot").innerHTML = lastSvg;
+      renderSummary(series, kineticFit, kineticEnabled);
       const notices = [...(table.notices || [])];
       if (new Set(series.map((s) => s.name)).size < series.length)
         notices.push(
@@ -409,7 +506,7 @@
     } catch (error) {
       $("figureError").textContent = error.message;
       show("figureError", true);
-      $("svgBtn").disabled = $("pngBtn").disabled = true;
+      $("svgBtn").disabled = $("pngBtn").disabled = $("copyPngBtn").disabled = true;
     }
   }
   function scheduleOutput() {
@@ -523,20 +620,22 @@
       if (!state.tables.length)
         throw new Error("Include at least one curve before exporting.");
       const table = currentTable();
-      const stem = Core.safeFilename(table.title);
+      const customStem = ($("exportFilename")?.value || "").trim().replace(/\.(svg|png|xlsx|pzfx|csv)$/i, "");
+      const stem = Core.safeFilename(customStem || table.title);
+      const batchStem = customStem ? Core.safeFilename(customStem) : "bli_curves";
       if (kind === "xlsx")
-        download(Core.buildXlsx(state.tables), "bli_curves.xlsx");
+        download(Core.buildXlsx(state.tables), `${batchStem}.xlsx`);
       if (kind === "pzfx")
         download(
           new Blob([Core.buildPzfx(state.tables)], { type: "application/xml" }),
-          "bli_curves.pzfx",
+          `${batchStem}.pzfx`,
         );
       if (kind === "svg") {
         if (!lastSvg)
           throw new Error("Correct the figure settings before exporting.");
         download(new Blob([lastSvg], { type: "image/svg+xml" }), `${stem}.svg`);
       }
-      if (kind === "png") {
+      if (kind === "png" || kind === "copyPng") {
         if (!lastSvg)
           throw new Error("Correct the figure settings before exporting.");
         const svg = lastSvg;
@@ -573,7 +672,14 @@
             throw new Error(
               "The browser could not create the PNG. Try a smaller scale.",
             );
-          download(blob, `${stem}.png`);
+          if (kind === "copyPng") {
+            await navigator.clipboard.write([
+              new ClipboardItem({ "image/png": blob }),
+            ]);
+            $("downloadStatus").textContent = "Copied figure PNG to clipboard.";
+          } else {
+            download(blob, `${stem}.png`);
+          }
         } finally {
           URL.revokeObjectURL(url);
         }
@@ -1172,6 +1278,62 @@
   });
   for (const kind of ["svg", "png", "xlsx", "pzfx", "csv"])
     $(`${kind}Btn`).addEventListener("click", () => runExport(kind));
+  $("copyPngBtn").addEventListener("click", () => runExport("copyPng"));
+  for (const id of ["zeroBaseline", "refCurveSelect", "smoothWindow", "enableKineticFit"])
+    $(id).addEventListener("change", () => {
+      changed();
+      renderFigure();
+    });
+  $("plot").addEventListener("mousemove", (e) => {
+    const svgEl = $("plot").querySelector("svg");
+    const hr = $("hoverReadout");
+    if (!svgEl || !hr || !lastRenderedSeries.length) return;
+    const rect = svgEl.getBoundingClientRect();
+    const vbW = Number(svgEl.getAttribute("width")) || rect.width;
+    const vbH = Number(svgEl.getAttribute("height")) || rect.height;
+    const vx = ((e.clientX - rect.left) / rect.width) * vbW;
+    const vy = ((e.clientY - rect.top) / rect.height) * vbH;
+    const left = Number(svgEl.dataset.left), top = Number(svgEl.dataset.top);
+    const pw = Number(svgEl.dataset.pw), ph = Number(svgEl.dataset.ph);
+    const xMin = Number(svgEl.dataset.xmin), xMax = Number(svgEl.dataset.xmax);
+    if (vx < left || vx > left + pw || vy < top || vy > top + ph) {
+      hr.classList.remove("visible");
+      return;
+    }
+    const tHover = xMin + ((vx - left) / pw) * (xMax - xMin);
+    let html = `<div class="hr-time">Time: ${tHover.toFixed(1)} s</div>`;
+    for (const s of lastRenderedSeries.slice(0, 8)) {
+      let nearest = null, bestDx = Infinity;
+      for (const p of s.points) {
+        if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+        const dx = Math.abs(p.x - tHover);
+        if (dx < bestDx) { bestDx = dx; nearest = p; }
+      }
+      if (nearest)
+        html += `<div class="hr-row"><span><i class="hr-dot" style="background:${esc(s.colour)}"></i>${esc(s.name)}</span><b>${nearest.y.toFixed(3)}</b></div>`;
+    }
+    if (lastRenderedSeries.length > 8)
+      html += `<div class="hr-row" style="opacity:0.7">+${lastRenderedSeries.length - 8} more curves</div>`;
+    hr.innerHTML = html;
+    hr.classList.add("visible");
+  });
+  $("plot").addEventListener("mouseleave", () => {
+    $("hoverReadout")?.classList.remove("visible");
+  });
+  $("plot").addEventListener("click", (e) => {
+    const svgEl = $("plot").querySelector("svg");
+    if (!svgEl || !lastRenderedSeries.length) return;
+    const rect = svgEl.getBoundingClientRect();
+    const vbW = Number(svgEl.getAttribute("width")) || rect.width;
+    const vx = ((e.clientX - rect.left) / rect.width) * vbW;
+    const left = Number(svgEl.dataset.left), pw = Number(svgEl.dataset.pw);
+    const xMin = Number(svgEl.dataset.xmin), xMax = Number(svgEl.dataset.xmax);
+    if (vx < left || vx > left + pw) return;
+    const tClick = Number((xMin + ((vx - left) / pw) * (xMax - xMin)).toFixed(1));
+    $("phaseTime").value = String(tClick);
+    changed();
+    renderFigure();
+  });
   $("saveProjectBtn").addEventListener("click", saveProject);
   $("openProjectBtn").addEventListener("click", () =>
     $("projectInput").click(),
