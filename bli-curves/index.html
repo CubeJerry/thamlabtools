@@ -8,9 +8,10 @@
       content="Prepare Octet binding curves, create scientific figures, inspect kinetics, and export data to Prism or Excel. Files stay in your browser."
     />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5957'/%3E%3Cpath d='M6 23h20M6 23V8M8 21c3-8 6-11 10-11 3 0 6 4 8 6' stroke='%23f7faf9' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-    <title>BLI Curves · Tham Lab Tools</title>
+    <title>BLI Curves — Tham Lab Tools</title>
     <link rel="stylesheet" href="styles.css?v=3" />
-  </head>
+    <link rel="stylesheet" href="../fonts/host-grotesk.css">
+</head>
   <body>
     <a class="skip-link" href="#workspace">Skip to workspace</a>
     <header class="topbar">
@@ -24,7 +25,7 @@
         ><span>BLI Curves<small>Octet to figure</small></span></a
       >
       <div class="top-actions">
-        <a class="back-link" href="../">← All tools</a>
+        <a class="back-link" href="../">All tools</a>
         <span class="privacy">Files stay in your browser</span
         ><button id="openProjectBtn" class="quiet">Open project</button
         ><button id="saveProjectBtn" disabled>Save project</button>
@@ -177,7 +178,7 @@
               <div>
                 <h2 id="figureHeading">Figure</h2>
                 <p class="help">
-                  Hover for live readout · Click plot to set dissociation marker t<sub>d</sub>.
+                  Hover for live readout or click plot to set dissociation marker t<sub>d</sub>.
                 </p>
               </div>
               <div class="figure-selects">
@@ -523,7 +524,7 @@
           </section>
         </div>
         <footer>
-          Browser-local processing · Original values retained ·
+          Browser-local processing, original values retained,
           <a
             href="https://github.com/CubeJerry/thamlabtools"
             target="_blank"

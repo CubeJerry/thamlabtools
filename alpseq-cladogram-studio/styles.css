@@ -25,7 +25,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-body);
   overflow-x: hidden;
 }
 button, input, select { font: inherit; }
@@ -219,3 +219,22 @@ pre { max-height: 58vh; overflow: auto; padding: 16px; border: 1px solid var(--b
   .integrity-item:nth-child(2) { display: none; }
   .text-button { margin: 0; }
 }
+
+/* Project typography rules: self-hosted Host Grotesk only */
+body {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+h1, h2, h3 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+button, input, select, textarea, label, table, th, td, summary {
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+p { max-width: 75ch; }
