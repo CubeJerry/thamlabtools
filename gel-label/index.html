@@ -1,0 +1,1727 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gel Labeller — Tham Lab Tools</title>
+  <meta name="description" content="Crop gel images, adjust brightness and contrast, align lane and ladder labels, and export clean PNG or SVG figures locally in your browser.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f796c'/%3E%3Crect x='7' y='7' width='18' height='18' rx='2.5' fill='none' stroke='%23eaf4f6' stroke-width='2'/%3E%3Cpath d='M10 13h3M14.5 16h3M19 12h3M14.5 20h3' stroke='%23eaf4f6' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+  <style>
+    :root {
+      --p-emerald: #0b3d2e;
+      --p-teal: #0f796c;
+      --p-cyan: #1c9bb8;
+      --p-cobalt: #3b5fd9;
+      --p-indigo: #2a1e7a;
+
+      --bg: #050c0e;
+      --surface: #091518;
+      --surface-2: #0f2126;
+      --surface-3: #162e35;
+      --border: rgba(28, 155, 184, 0.16);
+      --border-strong: rgba(28, 155, 184, 0.3);
+      --accent: #22b2d1;
+      --accent-hover: #45c7e3;
+      --accent-soft: rgba(28, 155, 184, 0.16);
+      --text: #eaf4f6;
+      --text-muted: #7f9ea6;
+      --danger: #e57373;
+      --danger-soft: rgba(229, 115, 115, 0.14);
+      --panel-w: 320px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      line-height: 1.45;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg, rgba(11, 61, 46, 0.45) 0%, rgba(9, 21, 24, 0.94) 45%, rgba(42, 30, 122, 0.32) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, var(--p-teal), var(--p-cyan), var(--p-cobalt));
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(28, 155, 184, 0.32);
+    }
+
+    .brand-mark svg {
+      width: 17px;
+      height: 17px;
+      stroke: #f0f9fb;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .step-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+
+    .step.active {
+      background: var(--accent-soft);
+      border-color: rgba(34, 178, 209, 0.4);
+      color: var(--accent-hover);
+    }
+
+    .step.done { opacity: 0.65; }
+
+    .step-num {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--surface-3);
+      display: grid;
+      place-items: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .step.active .step-num {
+      background: var(--accent);
+      color: #041013;
+    }
+
+    .back-link {
+      color: var(--accent-hover);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(15, 33, 38, 0.78);
+      white-space: nowrap;
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+
+    .back-link:hover {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+    }
+
+    .main {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .panel {
+      width: var(--panel-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .panel-scroll {
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .panel-section {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-section:last-child { border-bottom: none; }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--text);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .link-btn {
+      border: 0;
+      background: none;
+      color: var(--accent);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .link-btn:hover { color: var(--accent-hover); text-decoration: underline; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .field:last-child { margin-bottom: 0; }
+
+    .field label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .val-readout {
+      color: var(--accent-hover);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .typo-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .typo-row input[type="range"] { flex: 1; }
+
+    .btn-bold {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-family: var(--font-heading);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .btn-bold:hover { border-color: var(--accent); color: var(--text); }
+    .btn-bold.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    input[type="text"], input[type="date"], textarea {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 7px 10px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      width: 100%;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+      outline: none;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(34, 178, 209, 0.18);
+    }
+
+    textarea { resize: vertical; min-height: 50px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-3);
+      border-color: var(--accent);
+    }
+
+    .btn:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--p-teal), var(--p-cyan));
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #138e7f, #27b4d4);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .btn-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: rgba(229, 115, 115, 0.45);
+      color: var(--danger);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .btn-sm { padding: 5.5px 9px; font-size: 12px; }
+
+    .tool-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .tool-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+      padding: 3px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+
+    .btn-unit {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-unit.active {
+      background: var(--surface-3);
+      color: var(--accent-hover);
+    }
+
+    .stack-sm { display: flex; flex-direction: column; gap: 6px; }
+
+    .check-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .check-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .check-row input { width: auto; accent-color: var(--accent); }
+
+    .lane-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .lane-list { display: flex; flex-direction: column; gap: 5px; }
+    .lane-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 7px;
+      padding: 1px;
+      transition: background-color 120ms ease;
+    }
+    .lane-row.selected {
+      background: var(--accent-soft);
+    }
+    .lane-num {
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      width: 22px;
+      height: 24px;
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+    .lane-row.selected .lane-num {
+      background: var(--accent);
+      color: #041013;
+    }
+    .lane-row input { flex: 1; padding: 5px 9px; font-size: 12.5px; }
+
+    .count-row { display: flex; align-items: center; gap: 8px; }
+    .count-row button {
+      width: 28px; height: 28px; border-radius: 7px;
+      border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+      font-size: 15px; cursor: pointer; display: grid; place-items: center;
+    }
+    .count-row button:hover { border-color: var(--accent); background: var(--surface-3); }
+    .count-display {
+      font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;
+      color: var(--text); min-width: 24px; text-align: center;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    /* ── DARKROOM CANVAS ── */
+    .canvas-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      overflow: auto;
+      background:
+        radial-gradient(52rem 36rem at 12% 10%, rgba(11, 61, 46, 0.34), transparent 60%),
+        radial-gradient(48rem 34rem at 88% 90%, rgba(42, 30, 122, 0.32), transparent 62%),
+        radial-gradient(40rem 28rem at 55% 45%, rgba(28, 155, 184, 0.08), transparent 60%),
+        var(--bg);
+      padding: 20px 24px;
+      position: relative;
+    }
+
+    .drop-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 540px;
+      padding: 52px 32px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 20px;
+      background: rgba(9, 21, 24, 0.78);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      margin: auto;
+      text-align: center;
+      transition: border-color 180ms ease, background-color 180ms ease;
+    }
+
+    .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(15, 33, 38, 0.92);
+    }
+
+    .drop-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, rgba(15, 121, 108, 0.3), rgba(59, 95, 217, 0.25));
+      border: 1px solid var(--border-strong);
+      color: var(--accent-hover);
+      display: grid;
+      place-items: center;
+    }
+
+    .drop-icon svg {
+      width: 26px;
+      height: 26px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .drop-title { font-size: 17px; font-weight: 650; color: var(--text); }
+    .drop-sub { font-size: 13px; color: var(--text-muted); }
+    .drop-actions { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
+
+    #workspace {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+    }
+
+    #figure-container {
+      background: #ffffff;
+      padding: 40px 40px 30px;
+      border-radius: 8px;
+      box-shadow: 0 22px 64px rgba(0, 0, 0, 0.72);
+      user-select: none;
+      width: max-content;
+      max-width: 100%;
+      margin: 0 auto;
+    }
+
+    .fig-title-area { margin-bottom: 18px; }
+    .fig-title {
+      font-family: var(--font-body);
+      font-size: 28px;
+      font-weight: 700;
+      color: #111;
+      text-align: center;
+      white-space: pre-wrap;
+      line-height: 1.35;
+    }
+    .fig-date {
+      font-family: var(--font-body);
+      font-size: 18px;
+      color: #555;
+      text-align: center;
+      margin-top: 4px;
+      margin-bottom: 24px;
+    }
+
+    .figure-content {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 30px;
+    }
+
+    .gel-wrapper {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+      flex-shrink: 0;
+      transition: margin-left 180ms ease;
+    }
+
+    #gel-img {
+      display: block;
+      max-width: min(62vw, 900px);
+      max-height: 70vh;
+      width: auto;
+      height: auto;
+    }
+
+    #ladder-area {
+      position: absolute;
+      left: -88px;
+      top: 0;
+      bottom: 0;
+      width: 80px;
+      display: none;
+      pointer-events: none;
+      line-height: normal;
+    }
+
+    .ladder-header {
+      position: absolute;
+      top: -30px;
+      right: 10px;
+      font-family: var(--font-body);
+      font-size: 20px;
+      font-weight: 700;
+      color: #111;
+    }
+
+    #ladder-labels-container { position: absolute; inset: 0; }
+
+    .ladder-label {
+      position: absolute;
+      right: 10px;
+      transform: translateY(-50%);
+      font-family: var(--font-body);
+      font-size: 18px;
+      font-weight: 700;
+      color: #111;
+      cursor: ns-resize;
+      user-select: none;
+      white-space: nowrap;
+      pointer-events: auto;
+      padding: 4px;
+    }
+
+    .ladder-label:hover, .ladder-label.dragging { color: var(--p-cyan); }
+    .ladder-label::after {
+      content: "";
+      position: absolute;
+      right: -8px;
+      top: 50%;
+      width: 7px;
+      height: 2px;
+      background: #111;
+    }
+
+    #lane-labels-top { position: absolute; top: 0; left: 0; width: 100%; height: 0; pointer-events: none; }
+    .lane-label-top {
+      position: absolute;
+      transform: translateX(-50%) translateY(-100%);
+      top: -8px;
+      font-family: var(--font-body);
+      font-size: 22px;
+      font-weight: 700;
+      color: #111;
+      text-align: center;
+      padding-bottom: 10px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .fig-legend {
+      font-family: var(--font-body);
+      font-size: 20px;
+      font-weight: 400;
+      color: #111;
+      line-height: 1.75;
+      text-align: left;
+      min-width: 110px;
+    }
+
+    #click-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      cursor: crosshair;
+      z-index: 5;
+    }
+    #click-overlay.active { display: block; }
+
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      border: 1px solid rgba(34, 178, 209, 0.45);
+    }
+
+    .export-dock {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+      margin-bottom: 24px;
+    }
+
+    .export-name {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 0 6px;
+      font-family: var(--font-body);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      color: var(--accent-hover);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 200ms ease;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; }
+
+    .hidden { display: none !important; }
+    .cropper-container { z-index: 10; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 10px; }
+
+    @media (max-width: 860px) {
+      body { height: auto; overflow: auto; }
+      .step-bar { display: none; }
+      .main { flex-direction: column; overflow: visible; }
+      .panel { width: 100%; border-right: 0; border-bottom: 1px solid var(--border); }
+      .canvas-area { padding: 16px; }
+      #gel-img { max-width: 90vw; max-height: 55vh; }
+    }
+  
+/* Project typography rules: self-hosted Host Grotesk only */
+body {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+h1, h2, h3 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+button, input, select, textarea, label, table, th, td, summary {
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+p { max-width: 75ch; }
+</style>
+  <link rel="stylesheet" href="../fonts/host-grotesk.css">
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <rect x="4" y="4" width="16" height="16" rx="2" />
+        <path d="M8 8v8M12 8v8M16 8v8" stroke-opacity="0.35" />
+        <path d="M7 10h2M11 12h2M15 9h2M11 15h2M15 14h2" stroke-width="2.2" />
+      </svg>
+    </span>
+    <h1>Gel Labeller</h1>
+  </div>
+
+  <div class="step-bar">
+    <div class="step active" id="step1"><span class="step-num">1</span> Load</div>
+    <div class="step" id="step2"><span class="step-num">2</span> Annotate</div>
+    <div class="step" id="step3"><span class="step-num">3</span> Export</div>
+  </div>
+
+  <a class="back-link" href="../">All tools</a>
+</header>
+
+<div class="main">
+  <aside class="panel">
+    <div class="panel-scroll">
+
+      <div class="panel-section">
+        <div class="section-label">Figure info &amp; typography</div>
+        <div class="field">
+          <label for="fig-title-input">Title (also sets export filename)</label>
+          <textarea id="fig-title-input" rows="2" placeholder="e.g. CD200R Ni-NTA SDS-PAGE"></textarea>
+        </div>
+        <div class="field">
+          <label for="fig-date-input">Date</label>
+          <input type="date" id="fig-date-input">
+        </div>
+        <div class="check-row" style="margin-bottom:10px;">
+          <label><input type="checkbox" id="show-date"> Show date on figure</label>
+        </div>
+        <div class="field">
+          <label>Title <span id="title-size-val" class="val-readout">28px</span></label>
+          <div class="typo-row">
+            <input type="range" id="title-size" min="16" max="52" value="28">
+            <button class="btn-bold active" id="bold-title" type="button" title="Toggle title bold" aria-pressed="true">B</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Lane numbers <span id="lane-num-size-val" class="val-readout">22px</span></label>
+          <div class="typo-row">
+            <input type="range" id="lane-num-size" min="12" max="42" value="22">
+            <button class="btn-bold active" id="bold-lane-nums" type="button" title="Toggle lane numbers bold" aria-pressed="true">B</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Legend text <span id="legend-size-val" class="val-readout">20px</span></label>
+          <div class="typo-row">
+            <input type="range" id="legend-size" min="12" max="40" value="20">
+            <button class="btn-bold" id="bold-legend" type="button" title="Toggle legend bold" aria-pressed="false">B</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Ladder <span id="ladder-size-val" class="val-readout">18px</span></label>
+          <div class="typo-row">
+            <input type="range" id="ladder-size" min="11" max="34" value="18">
+            <button class="btn-bold active" id="bold-ladder" type="button" title="Toggle ladder bold" aria-pressed="true">B</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section hidden" id="img-adjust-section">
+        <div class="section-label">
+          Image editing
+          <button class="link-btn" id="btn-reset-img" type="button">Reset all</button>
+        </div>
+        <button class="btn btn-sm" id="btn-start-crop" type="button" style="width:100%;margin-bottom:8px;">◩ Crop image</button>
+        <div id="crop-actions" class="tool-grid-2 hidden">
+          <button class="btn btn-primary btn-sm" id="btn-apply-crop" type="button">✓ Apply crop</button>
+          <button class="btn btn-danger btn-sm" id="btn-cancel-crop" type="button">✕ Cancel</button>
+        </div>
+        <div class="tool-grid-3">
+          <button class="btn btn-sm" id="btn-flip-h" type="button" title="Flip horizontal">⇄ Flip H</button>
+          <button class="btn btn-sm" id="btn-flip-v" type="button" title="Flip vertical">⇅ Flip V</button>
+          <button class="btn btn-sm" id="btn-auto-levels" type="button" title="Auto-contrast">✦ Auto</button>
+        </div>
+        <div class="field">
+          <label>Rotation <span id="rotation-val" class="val-readout">0°</span></label>
+          <input type="range" id="rotation" min="-180" max="180" value="0" step="1">
+        </div>
+        <div class="field">
+          <label>Brightness <span id="brightness-val" class="val-readout">0</span></label>
+          <input type="range" id="brightness" min="-100" max="100" value="0">
+        </div>
+        <div class="field">
+          <label>Contrast <span id="contrast-val" class="val-readout">0</span></label>
+          <input type="range" id="contrast" min="-100" max="100" value="0">
+        </div>
+        <div class="check-row">
+          <label><input type="checkbox" id="invert-img"> Invert colours</label>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">Ladder setup</div>
+        <div class="field">
+          <label>Unit</label>
+          <div class="segmented">
+            <button class="btn-unit active" data-unit="kDa" type="button">kDa</button>
+            <button class="btn-unit" data-unit="bp" type="button">bp</button>
+            <button class="btn-unit" data-unit="Kb" type="button">Kb</button>
+          </div>
+        </div>
+        <div class="stack-sm">
+          <button class="btn btn-sm" id="btn-preset-ladder" type="button" disabled>+ 250 kDa protein ladder</button>
+          <button class="btn btn-sm" id="btn-dna-ladder" type="button" disabled>+ 1 kb DNA ladder</button>
+          <button class="btn btn-sm" id="btn-custom-ladder" type="button" disabled>+ Custom ladder</button>
+          <button class="btn btn-danger btn-sm hidden" id="btn-clear-ladder" type="button">✕ Clear ladder</button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">Lane setup</div>
+        <div class="field">
+          <label>Number of lanes</label>
+          <div class="count-row">
+            <button id="lane-minus" type="button">−</button>
+            <span class="count-display" id="lane-count-display">5</span>
+            <button id="lane-plus" type="button">+</button>
+            <span style="font-size:12px;color:var(--text-muted);margin-left:2px;">lanes</span>
+          </div>
+        </div>
+        <div class="stack-sm" style="margin-top:10px;">
+          <button class="btn btn-sm" id="btn-mark-first" type="button" disabled>◎ Click first lane</button>
+          <button class="btn btn-sm" id="btn-mark-last" type="button" disabled>◎ Click last lane</button>
+          <button class="btn btn-sm" id="btn-clear-marks" type="button" disabled>↺ Reset positions</button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">
+          Lane labels
+          <button class="link-btn" id="btn-clear-labels" type="button">Clear</button>
+        </div>
+        <div class="lane-hint">Enter moves down, paste a spreadsheet column or row into any box, or Shift-click numbers to select multiple.</div>
+        <div class="lane-list" id="lane-label-list"></div>
+        <button class="btn btn-sm" id="btn-add-lane-row" type="button" style="width:100%;margin-top:8px;">+ Add lane</button>
+      </div>
+
+    </div>
+  </aside>
+
+  <main class="canvas-area">
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="file-input" accept="image/*,.tiff,.tif" style="display:none">
+      <div class="drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2.5" />
+          <path d="M8 8v8M12 8v8M16 8v8" stroke-opacity="0.35" />
+          <path d="M7 10h2M11 12h2M15 9h2M11 15h2M15 14h2" stroke-width="2.1" />
+        </svg>
+      </div>
+      <div class="drop-title">Drop your gel image here</div>
+      <div class="drop-sub">PNG, JPEG, or TIFF processed locally in your browser</div>
+      <div class="drop-actions">
+        <button class="btn btn-primary" id="btn-browse" type="button">Choose image</button>
+        <button class="btn" id="btn-sample-gel" type="button">Try sample SDS-PAGE gel</button>
+      </div>
+    </div>
+
+    <div id="workspace">
+      <div id="mode-indicator" class="mode-badge hidden">
+        <span id="mode-text">Click centre of first lane</span>
+      </div>
+
+      <div id="figure-container">
+        <div class="fig-title-area" id="fig-title-area" style="display:none">
+          <div class="fig-title" id="fig-title-display"></div>
+          <div class="fig-date" id="fig-date-display"></div>
+        </div>
+
+        <div class="figure-content">
+          <div class="gel-wrapper" id="gel-wrapper">
+            <div id="ladder-area">
+              <div class="ladder-header">kDa</div>
+              <div id="ladder-labels-container"></div>
+            </div>
+            <img id="gel-img" src="" alt="Gel">
+            <div id="lane-labels-top"></div>
+            <div id="click-overlay"></div>
+          </div>
+
+          <div class="fig-legend" id="fig-legend" style="display:none;">
+            <div id="fig-legend-body"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="export-dock" id="export-row">
+        <span class="export-name" id="export-filename-preview">gel-annotation.png / .svg</span>
+        <button class="btn btn-primary" id="btn-export-png" type="button">↓ Export PNG</button>
+        <button class="btn" id="btn-export-svg" type="button">↓ Export SVG</button>
+        <button class="btn" id="btn-export-clipboard" type="button">⧉ Copy PNG</button>
+        <button class="btn btn-ghost" id="btn-load-new" type="button">⟳ New</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<script>
+const state = {
+  imageFile: null,
+  imageSrc: null,
+  originalImageSrc: null,
+  laneCount: 5,
+  firstLaneX: null,
+  lastLaneX: null,
+  clickMode: null,
+  brightness: 0,
+  contrast: 0,
+  invert: false,
+  rotation: 0,
+  flipH: false,
+  flipV: false,
+  titleSize: 28,
+  laneNumSize: 22,
+  legendSize: 20,
+  ladderSize: 18,
+  boldTitle: true,
+  boldLaneNums: true,
+  boldLegend: false,
+  boldLadder: true,
+  labels: [],
+  selectedLanes: new Set(),
+  lastSelectedLane: null
+};
+
+let cropperInstance = null;
+let committedRotation = 0;
+
+const $ = (id) => document.getElementById(id);
+
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function escapeXml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function getExportStem() {
+  const raw = $('fig-title-input').value.trim().split(/\r?\n/)[0] || '';
+  const clean = raw.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_').slice(0, 80);
+  return clean || 'gel-annotation';
+}
+
+function updateFigTitle() {
+  const title = $('fig-title-input').value.trim();
+  const showDate = $('show-date').checked && $('fig-date-input').value;
+  $('fig-title-display').textContent = title;
+  $('fig-date-display').textContent = showDate ? new Date($('fig-date-input').value + 'T00:00:00').toLocaleDateString() : '';
+  $('fig-date-display').style.display = showDate ? 'block' : 'none';
+  $('fig-title-area').style.display = (title || showDate) ? 'block' : 'none';
+  $('export-filename-preview').textContent = `${getExportStem()}.png / .svg`;
+}
+
+function applyTypography() {
+  $('fig-title-display').style.fontSize = state.titleSize + 'px';
+  $('fig-title-display').style.fontWeight = state.boldTitle ? '700' : '400';
+  $('fig-date-display').style.fontSize = Math.max(12, Math.round(state.titleSize * 0.65)) + 'px';
+
+  $('fig-legend').style.fontSize = state.legendSize + 'px';
+  $('fig-legend').style.fontWeight = state.boldLegend ? '700' : '400';
+
+  document.querySelectorAll('.lane-label-top').forEach(el => {
+    el.style.fontSize = state.laneNumSize + 'px';
+    el.style.fontWeight = state.boldLaneNums ? '700' : '400';
+  });
+
+  document.querySelector('.ladder-header').style.fontSize = (state.ladderSize + 2) + 'px';
+  document.querySelector('.ladder-header').style.fontWeight = state.boldLadder ? '700' : '400';
+  document.querySelectorAll('.ladder-label').forEach(el => {
+    el.style.fontSize = state.ladderSize + 'px';
+    el.style.fontWeight = state.boldLadder ? '700' : '400';
+  });
+}
+
+function setStep(s) {
+  document.querySelectorAll('.step').forEach((el, i) => {
+    el.classList.toggle('active', i + 1 === s);
+    el.classList.toggle('done', i + 1 < s);
+  });
+}
+
+function applyImageFiltersAndTransform() {
+  const b = 1 + state.brightness / 100;
+  const c = 1 + state.contrast / 100;
+  $('gel-img').style.filter = `brightness(${b}) contrast(${c})${state.invert ? ' invert(1)' : ''}`;
+  const sx = state.flipH ? -1 : 1;
+  const sy = state.flipV ? -1 : 1;
+  $('gel-img').style.transform = `scale(${sx}, ${sy})`;
+  $('gel-wrapper').style.transformOrigin = 'center center';
+  $('gel-wrapper').style.transform = state.rotation ? `rotate(${state.rotation}deg)` : '';
+  $('btn-flip-h').classList.toggle('btn-active', state.flipH);
+  $('btn-flip-v').classList.toggle('btn-active', state.flipV);
+}
+
+// ── FILE LOADING ──
+function loadFile(file) {
+  state.imageFile = file;
+  const reader = new FileReader();
+  const isTiff = file.name.toLowerCase().endsWith('.tif') || file.name.toLowerCase().endsWith('.tiff');
+
+  reader.onload = (e) => {
+    try {
+      if (isTiff) {
+        if (typeof UTIF === 'undefined') throw new Error('TIFF decoder failed to load.');
+        showToast('Processing TIFF file…');
+        const buffer = e.target.result;
+        const ifds = UTIF.decode(buffer);
+        UTIF.decodeImage(buffer, ifds[0]);
+        const rgba = UTIF.toRGBA8(ifds[0]);
+        const canvas = document.createElement('canvas');
+        canvas.width = ifds[0].width;
+        canvas.height = ifds[0].height;
+        const ctx = canvas.getContext('2d');
+        const imgData = ctx.createImageData(canvas.width, canvas.height);
+        imgData.data.set(rgba);
+        ctx.putImageData(imgData, 0, 0);
+        state.imageSrc = canvas.toDataURL('image/png');
+      } else {
+        state.imageSrc = e.target.result;
+      }
+      state.originalImageSrc = state.imageSrc;
+      finishLoadingImage();
+    } catch (err) {
+      showToast('Error reading image: ' + err.message);
+    }
+  };
+
+  if (isTiff) reader.readAsArrayBuffer(file);
+  else reader.readAsDataURL(file);
+}
+
+function finishLoadingImage() {
+  const gelImg = $('gel-img');
+  gelImg.src = state.imageSrc;
+  gelImg.onload = () => {
+    $('drop-zone').style.display = 'none';
+    $('workspace').style.display = 'flex';
+    $('img-adjust-section').classList.remove('hidden');
+    ['btn-mark-first', 'btn-preset-ladder', 'btn-dna-ladder', 'btn-custom-ladder'].forEach(id => $(id).disabled = false);
+    setStep(2);
+  };
+}
+
+function makeSampleGel() {
+  const c = document.createElement('canvas');
+  c.width = 760; c.height = 500;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 500);
+  grad.addColorStop(0, '#c0d2df'); grad.addColorStop(1, '#a5bed0');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 760, 500);
+  const lanes = [90, 222, 354, 486, 618];
+  lanes.forEach(x => { ctx.fillStyle = 'rgba(35,55,80,0.22)'; ctx.fillRect(x - 34, 18, 68, 16); });
+  const band = (x, y, h, alpha) => {
+    const g = ctx.createLinearGradient(0, y - h, 0, y + h);
+    g.addColorStop(0, 'rgba(28,52,92,0)');
+    g.addColorStop(0.5, `rgba(22,46,88,${alpha})`);
+    g.addColorStop(1, 'rgba(28,52,92,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - 32, y - h, 64, h * 2);
+  };
+  [80, 128, 178, 232, 288, 344, 408].forEach((y, i) => band(lanes[0], y, 7, i === 2 || i === 4 ? 0.84 : 0.56));
+  band(lanes[1], 228, 12, 0.86); band(lanes[1], 340, 7, 0.28);
+  band(lanes[2], 228, 14, 0.9);
+  band(lanes[3], 170, 10, 0.74); band(lanes[3], 292, 9, 0.5);
+  band(lanes[4], 342, 11, 0.84);
+  return c.toDataURL('image/png');
+}
+
+// ── LADDER LOGIC ──
+function makeDraggable(el) {
+  let startY = 0, startTopPx = 0;
+  function dragStart(e) {
+    e.preventDefault();
+    startY = e.clientY;
+    const h = $('ladder-labels-container').clientHeight;
+    const cur = el.style.top;
+    startTopPx = cur.endsWith('%') ? (parseFloat(cur) / 100) * h : (parseFloat(cur) || 0);
+    document.addEventListener('mousemove', drag);
+    document.addEventListener('mouseup', dragEnd);
+    el.style.cursor = 'grabbing';
+    el.classList.add('dragging');
+  }
+  function drag(e) {
+    const h = $('ladder-labels-container').clientHeight;
+    let next = Math.max(0, Math.min(h, startTopPx + (e.clientY - startY)));
+    el.style.top = (next / h * 100) + '%';
+  }
+  function dragEnd() {
+    document.removeEventListener('mousemove', drag);
+    document.removeEventListener('mouseup', dragEnd);
+    el.style.cursor = 'ns-resize';
+    el.classList.remove('dragging');
+  }
+  el.addEventListener('mousedown', dragStart);
+}
+
+function generateLadder(values, unit) {
+  if (unit) {
+    document.querySelectorAll('.btn-unit').forEach(b => b.classList.toggle('active', b.dataset.unit === unit));
+    document.querySelector('.ladder-header').textContent = unit;
+  }
+  const box = $('ladder-labels-container');
+  box.textContent = '';
+  $('ladder-area').style.display = 'block';
+  $('gel-wrapper').style.marginLeft = '88px';
+  $('btn-clear-ladder').classList.remove('hidden');
+
+  const n = values.length;
+  values.forEach((val, i) => {
+    const lbl = document.createElement('div');
+    lbl.className = 'ladder-label';
+    lbl.textContent = String(val);
+    lbl.style.top = n > 1 ? (12 + (i / (n - 1)) * 76) + '%' : '50%';
+    box.appendChild(lbl);
+    makeDraggable(lbl);
+  });
+  applyTypography();
+}
+
+// ── CROPPER LOGIC ──
+$('btn-start-crop').addEventListener('click', () => {
+  if (cropperInstance || typeof Cropper === 'undefined') {
+    if (typeof Cropper === 'undefined') showToast('Cropper library is unavailable offline.');
+    return;
+  }
+  $('btn-start-crop').classList.add('hidden');
+  $('crop-actions').classList.remove('hidden');
+  $('lane-labels-top').style.display = 'none';
+  cropperInstance = new Cropper($('gel-img'), {
+    viewMode: 1, autoCropArea: 0.85, background: false, zoomable: false
+  });
+});
+
+$('btn-cancel-crop').addEventListener('click', () => {
+  if (cropperInstance) cropperInstance.destroy();
+  cropperInstance = null;
+  $('btn-start-crop').classList.remove('hidden');
+  $('crop-actions').classList.add('hidden');
+  $('lane-labels-top').style.display = 'block';
+});
+
+$('btn-apply-crop').addEventListener('click', () => {
+  if (!cropperInstance) return;
+  const canvas = cropperInstance.getCroppedCanvas();
+  state.imageSrc = canvas.toDataURL('image/png');
+  cropperInstance.destroy();
+  cropperInstance = null;
+  $('gel-img').src = state.imageSrc;
+  $('btn-start-crop').classList.remove('hidden');
+  $('crop-actions').classList.add('hidden');
+  $('lane-labels-top').style.display = 'block';
+  clearLanes();
+  showToast('Image cropped. Click first and last lane to re-align.');
+});
+
+// ── LANE & SPREADSHEET-PASTE LABEL LOGIC ──
+function syncLaneCount() {
+  $('lane-count-display').textContent = String(state.laneCount);
+  while (state.labels.length < state.laneCount) state.labels.push('');
+  while (state.labels.length > state.laneCount) state.labels.pop();
+  state.selectedLanes = new Set([...state.selectedLanes].filter(i => i < state.laneCount));
+  renderLabelList();
+  renderLaneOverlay();
+  renderLegend();
+}
+
+function clearLanes() {
+  state.firstLaneX = null;
+  state.lastLaneX = null;
+  renderLaneOverlay();
+  $('btn-mark-last').disabled = true;
+  $('btn-clear-marks').disabled = true;
+}
+
+function renderLaneOverlay() {
+  const top = $('lane-labels-top');
+  top.textContent = '';
+  if (state.firstLaneX === null) return;
+  const n = state.laneCount;
+  const pos = (n === 1 || state.lastLaneX === null)
+    ? [state.firstLaneX]
+    : Array.from({ length: n }, (_, i) => state.firstLaneX + (state.lastLaneX - state.firstLaneX) * (i / (n - 1)));
+  pos.forEach((frac, i) => {
+    const label = document.createElement('div');
+    label.className = 'lane-label-top';
+    label.style.left = (frac * 100) + '%';
+    label.textContent = String(i + 1);
+    top.appendChild(label);
+  });
+  applyTypography();
+}
+
+function renderLegend() {
+  const filled = state.labels.slice(0, state.laneCount).some(l => l.trim());
+  $('fig-legend').style.display = filled ? 'block' : 'none';
+  const body = $('fig-legend-body');
+  body.textContent = '';
+  for (let i = 0; i < state.laneCount; i++) {
+    const text = (state.labels[i] || '').trim();
+    if (!text) continue;
+    const div = document.createElement('div');
+    div.textContent = `${i + 1}: ${text}`;
+    body.appendChild(div);
+  }
+}
+
+function focusLaneInput(idx) {
+  const inputs = $('lane-label-list').querySelectorAll('input');
+  if (inputs[idx]) {
+    inputs[idx].focus();
+    inputs[idx].select();
+  }
+}
+
+function applyPastedCells(startIdx, rawText) {
+  const normalized = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\n+$/, '');
+  const cells = normalized.includes('\n')
+    ? normalized.split('\n').flatMap(line => line.split('\t'))
+    : normalized.split('\t');
+
+  if (cells.length <= 1 && state.selectedLanes.size <= 1) return false;
+
+  // If multiple lanes are explicitly selected and a single value is pasted, fill all selected lanes
+  if (cells.length === 1 && state.selectedLanes.size > 1) {
+    const val = cells[0].trim();
+    state.selectedLanes.forEach(idx => { state.labels[idx] = val; });
+    renderLabelList();
+    renderLegend();
+    showToast(`Filled ${state.selectedLanes.size} selected lanes.`);
+    return true;
+  }
+
+  // Otherwise fill sequentially starting at startIdx (expanding laneCount up to 30 if needed)
+  const targetIndices = state.selectedLanes.size > 1
+    ? [...state.selectedLanes].sort((a, b) => a - b)
+    : cells.map((_, offset) => startIdx + offset);
+
+  const maxIdx = Math.min(29, Math.max(...targetIndices));
+  if (maxIdx + 1 > state.laneCount) {
+    state.laneCount = maxIdx + 1;
+    $('lane-count-display').textContent = String(state.laneCount);
+    while (state.labels.length < state.laneCount) state.labels.push('');
+  }
+
+  targetIndices.forEach((laneIdx, i) => {
+    if (laneIdx < 30 && i < cells.length) {
+      state.labels[laneIdx] = cells[i].trim();
+    }
+  });
+
+  renderLabelList();
+  renderLaneOverlay();
+  renderLegend();
+  showToast(`Pasted ${Math.min(cells.length, targetIndices.length)} lane labels.`);
+  return true;
+}
+
+function renderLabelList() {
+  const list = $('lane-label-list');
+  list.textContent = '';
+  for (let i = 0; i < state.laneCount; i++) {
+    const row = document.createElement('div');
+    row.className = 'lane-row' + (state.selectedLanes.has(i) ? ' selected' : '');
+
+    const num = document.createElement('span');
+    num.className = 'lane-num';
+    num.textContent = String(i + 1);
+    num.title = 'Click or Shift-click to select multiple lanes';
+    num.addEventListener('click', (e) => {
+      if (e.shiftKey && state.lastSelectedLane !== null) {
+        const [a, b] = [Math.min(state.lastSelectedLane, i), Math.max(state.lastSelectedLane, i)];
+        for (let k = a; k <= b; k++) state.selectedLanes.add(k);
+      } else if (e.metaKey || e.ctrlKey) {
+        if (state.selectedLanes.has(i)) state.selectedLanes.delete(i);
+        else state.selectedLanes.add(i);
+      } else {
+        if (state.selectedLanes.size === 1 && state.selectedLanes.has(i)) state.selectedLanes.clear();
+        else { state.selectedLanes.clear(); state.selectedLanes.add(i); }
+      }
+      state.lastSelectedLane = i;
+      renderLabelList();
+    });
+
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.placeholder = i === 0 ? 'Ladder' : `Sample ${i}`;
+    inp.value = state.labels[i] || '';
+    inp.addEventListener('input', (e) => {
+      state.labels[i] = e.target.value;
+      renderLegend();
+    });
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        focusLaneInput(i + 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        focusLaneInput(i - 1);
+      } else if ((e.key === 'Backspace' || e.key === 'Delete') && state.selectedLanes.size > 1 && inp.selectionStart === 0 && inp.selectionEnd === inp.value.length) {
+        e.preventDefault();
+        state.selectedLanes.forEach(idx => { state.labels[idx] = ''; });
+        renderLabelList();
+        renderLegend();
+      }
+    });
+    inp.addEventListener('paste', (e) => {
+      const text = e.clipboardData?.getData('text') || '';
+      if (applyPastedCells(i, text)) {
+        e.preventDefault();
+      }
+    });
+
+    row.append(num, inp);
+    list.appendChild(row);
+  }
+}
+
+// ── BAKE FILTERS & TRANSFORMS FOR EXPORT ──
+function getFilteredImageDataUrl() {
+  const img = $('gel-img');
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  const radians = state.rotation * Math.PI / 180;
+  const sin = Math.abs(Math.sin(radians));
+  const cos = Math.abs(Math.cos(radians));
+  const outW = Math.ceil(w * cos + h * sin);
+  const outH = Math.ceil(w * sin + h * cos);
+  const offscreen = document.createElement('canvas');
+  offscreen.width = outW;
+  offscreen.height = outH;
+  const ctx = offscreen.getContext('2d');
+  ctx.filter = `brightness(${1 + state.brightness / 100}) contrast(${1 + state.contrast / 100})${state.invert ? ' invert(1)' : ''}`;
+  ctx.translate(outW / 2, outH / 2);
+  ctx.rotate(radians);
+  ctx.scale(state.flipH ? -1 : 1, state.flipV ? -1 : 1);
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  return offscreen.toDataURL('image/png');
+}
+
+function captureFigureCanvas() {
+  const img = $('gel-img');
+  const originalSrc = img.src;
+  const originalFilter = img.style.filter;
+  const originalImgTransform = img.style.transform;
+  const originalWrapTransform = $('gel-wrapper').style.transform;
+
+  const filteredSrc = getFilteredImageDataUrl();
+  img.src = filteredSrc;
+  img.style.filter = '';
+  img.style.transform = '';
+  $('gel-wrapper').style.transform = '';
+
+  return new Promise((resolve, reject) => {
+    requestAnimationFrame(() => {
+      html2canvas($('figure-container'), { scale: 2, useCORS: true }).then(canvas => {
+        img.src = originalSrc;
+        img.style.filter = originalFilter;
+        img.style.transform = originalImgTransform;
+        $('gel-wrapper').style.transform = originalWrapTransform;
+        resolve(canvas);
+      }).catch(err => {
+        img.src = originalSrc;
+        img.style.filter = originalFilter;
+        img.style.transform = originalImgTransform;
+        $('gel-wrapper').style.transform = originalWrapTransform;
+        reject(err);
+      });
+    });
+  });
+}
+
+// ── EVENT WIRING ──
+$('fig-date-input').valueAsDate = new Date();
+$('fig-title-input').addEventListener('input', updateFigTitle);
+$('fig-date-input').addEventListener('change', updateFigTitle);
+$('show-date').addEventListener('change', updateFigTitle);
+
+const bindSize = (id, key) => {
+  $(id).addEventListener('input', () => {
+    state[key] = Number($(id).value);
+    $(id + '-val').textContent = state[key] + 'px';
+    applyTypography();
+  });
+};
+bindSize('title-size', 'titleSize');
+bindSize('lane-num-size', 'laneNumSize');
+bindSize('legend-size', 'legendSize');
+bindSize('ladder-size', 'ladderSize');
+
+const bindBold = (id, key) => {
+  $(id).addEventListener('click', () => {
+    state[key] = !state[key];
+    $(id).classList.toggle('active', state[key]);
+    $(id).setAttribute('aria-pressed', String(state[key]));
+    applyTypography();
+  });
+};
+bindBold('bold-title', 'boldTitle');
+bindBold('bold-lane-nums', 'boldLaneNums');
+bindBold('bold-legend', 'boldLegend');
+bindBold('bold-ladder', 'boldLadder');
+
+$('btn-flip-h').addEventListener('click', () => { state.flipH = !state.flipH; applyImageFiltersAndTransform(); });
+$('btn-flip-v').addEventListener('click', () => { state.flipV = !state.flipV; applyImageFiltersAndTransform(); });
+$('btn-auto-levels').addEventListener('click', () => {
+  state.contrast = 28; state.brightness = 6;
+  $('contrast').value = 28; $('contrast-val').textContent = '28';
+  $('brightness').value = 6; $('brightness-val').textContent = '6';
+  applyImageFiltersAndTransform();
+  showToast('Auto-contrast applied.');
+});
+$('btn-reset-img').addEventListener('click', () => {
+  state.rotation = 0; committedRotation = 0; state.brightness = 0; state.contrast = 0;
+  state.invert = false; state.flipH = false; state.flipV = false;
+  $('rotation').value = 0; $('rotation-val').textContent = '0°';
+  $('brightness').value = 0; $('brightness-val').textContent = '0';
+  $('contrast').value = 0; $('contrast-val').textContent = '0';
+  $('invert-img').checked = false;
+  if (state.originalImageSrc && state.imageSrc !== state.originalImageSrc) {
+    state.imageSrc = state.originalImageSrc;
+    $('gel-img').src = state.imageSrc;
+  }
+  applyImageFiltersAndTransform();
+  showToast('Image adjustments reset.');
+});
+
+$('rotation').addEventListener('input', (e) => {
+  state.rotation = parseInt(e.target.value, 10) || 0;
+  $('rotation-val').textContent = `${state.rotation}°`;
+  applyImageFiltersAndTransform();
+});
+$('rotation').addEventListener('change', () => {
+  if (state.rotation === committedRotation) return;
+  committedRotation = state.rotation;
+  clearLanes();
+  showToast(`Rotation set to ${state.rotation}°. Re-mark lanes if needed.`);
+});
+$('brightness').addEventListener('input', (e) => { state.brightness = parseInt(e.target.value, 10); $('brightness-val').textContent = String(state.brightness); applyImageFiltersAndTransform(); });
+$('contrast').addEventListener('input', (e) => { state.contrast = parseInt(e.target.value, 10); $('contrast-val').textContent = String(state.contrast); applyImageFiltersAndTransform(); });
+$('invert-img').addEventListener('change', (e) => { state.invert = e.target.checked; applyImageFiltersAndTransform(); });
+
+document.querySelectorAll('.btn-unit').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.btn-unit').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelector('.ladder-header').textContent = btn.dataset.unit;
+  });
+});
+
+$('btn-preset-ladder').addEventListener('click', () => { generateLadder([250, 150, 100, 75, 50, 37, 25, 20, 15, 10], 'kDa'); showToast('250 kDa ladder added. Drag values to align.'); });
+$('btn-dna-ladder').addEventListener('click', () => { generateLadder(['10', '6', '3', '2', '1.5', '1', '0.5'], 'Kb'); showToast('1 kb DNA ladder added. Drag values to align.'); });
+$('btn-custom-ladder').addEventListener('click', () => {
+  const input = prompt('Enter ladder values separated by commas:', '200, 150, 100, 50, 25');
+  if (input) {
+    const vals = input.split(',').map(s => s.trim()).filter(Boolean);
+    if (vals.length) { generateLadder(vals); showToast('Custom ladder added.'); }
+  }
+});
+$('btn-clear-ladder').addEventListener('click', () => {
+  $('ladder-area').style.display = 'none';
+  $('ladder-labels-container').textContent = '';
+  $('gel-wrapper').style.marginLeft = '0';
+  $('btn-clear-ladder').classList.add('hidden');
+});
+
+$('lane-minus').addEventListener('click', () => { if (state.laneCount > 1) { state.laneCount--; syncLaneCount(); } });
+$('lane-plus').addEventListener('click', () => { if (state.laneCount < 30) { state.laneCount++; syncLaneCount(); } });
+$('btn-add-lane-row').addEventListener('click', () => { if (state.laneCount < 30) { state.laneCount++; syncLaneCount(); } });
+$('btn-clear-labels').addEventListener('click', () => {
+  state.labels = Array(state.laneCount).fill('');
+  state.selectedLanes.clear();
+  renderLabelList();
+  renderLegend();
+});
+
+const enterClickMode = (mode) => {
+  state.clickMode = mode;
+  $('click-overlay').classList.add('active');
+  $('mode-indicator').classList.remove('hidden');
+  $('mode-text').textContent = mode === 'first' ? 'Click centre of FIRST lane' : 'Click centre of LAST lane';
+};
+$('btn-mark-first').addEventListener('click', () => enterClickMode('first'));
+$('btn-mark-last').addEventListener('click', () => enterClickMode('last'));
+$('btn-clear-marks').addEventListener('click', () => { clearLanes(); showToast('Lane positions cleared.'); });
+
+$('click-overlay').addEventListener('click', (e) => {
+  if (!state.clickMode) return;
+  const rect = $('click-overlay').getBoundingClientRect();
+  const xFrac = (e.clientX - rect.left) / rect.width;
+  if (state.clickMode === 'first') {
+    state.firstLaneX = xFrac;
+    $('btn-mark-last').disabled = false;
+    $('btn-clear-marks').disabled = false;
+    showToast('First lane set. Now click last lane.');
+  } else if (state.clickMode === 'last') {
+    state.lastLaneX = xFrac;
+    setStep(3);
+    showToast('Lanes aligned.');
+  }
+  $('click-overlay').classList.remove('active');
+  $('mode-indicator').classList.add('hidden');
+  state.clickMode = null;
+  renderLaneOverlay();
+});
+
+$('btn-browse').addEventListener('click', () => $('file-input').click());
+$('file-input').addEventListener('change', (e) => { if (e.target.files[0]) loadFile(e.target.files[0]); });
+$('drop-zone').addEventListener('dragover', (e) => { e.preventDefault(); $('drop-zone').classList.add('drag-over'); });
+$('drop-zone').addEventListener('dragleave', () => $('drop-zone').classList.remove('drag-over'));
+$('drop-zone').addEventListener('drop', (e) => {
+  e.preventDefault(); $('drop-zone').classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+$('btn-sample-gel').addEventListener('click', () => {
+  $('fig-title-input').value = 'CD200R Ni-NTA SDS-PAGE';
+  updateFigTitle();
+  state.imageSrc = makeSampleGel();
+  state.originalImageSrc = state.imageSrc;
+  state.laneCount = 5;
+  state.labels = ['Ladder', 'Elution 1', 'Elution 2', 'Flowthrough', 'Nanobody control'];
+  state.firstLaneX = 0.12;
+  state.lastLaneX = 0.81;
+  syncLaneCount();
+  $('btn-mark-last').disabled = false;
+  $('btn-clear-marks').disabled = false;
+  finishLoadingImage();
+  setStep(3);
+});
+
+$('btn-export-svg').addEventListener('click', () => {
+  const container = $('figure-container');
+  const contRect = container.getBoundingClientRect();
+  let svg = `<svg width="${contRect.width}" height="${contRect.height}" viewBox="0 0 ${contRect.width} ${contRect.height}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<rect width="100%" height="100%" fill="white" />`;
+
+  const img = $('gel-img');
+  const imgRect = img.getBoundingClientRect();
+  const filteredSrc = getFilteredImageDataUrl();
+  svg += `<image href="${filteredSrc}" x="${imgRect.left - contRect.left}" y="${imgRect.top - contRect.top}" width="${imgRect.width}" height="${imgRect.height}" />`;
+
+  const addText = (el, xOffset = 0, align = 'start') => {
+    if (!el || !el.textContent.trim() || window.getComputedStyle(el).display === 'none') return '';
+    const r = el.getBoundingClientRect();
+    const cs = window.getComputedStyle(el);
+    const x = r.left - contRect.left + xOffset;
+    const y = r.top - contRect.top + r.height * 0.78;
+    return `<text x="${x}" y="${y}" font-family="Host Grotesk" font-size="${cs.fontSize}" font-weight="${cs.fontWeight}" fill="${cs.color}" text-anchor="${align}">${escapeXml(el.textContent)}</text>`;
+  };
+
+  if ($('fig-title-area').style.display !== 'none') {
+    svg += addText($('fig-title-display'), $('fig-title-display').offsetWidth / 2, 'middle');
+    svg += addText($('fig-date-display'), $('fig-date-display').offsetWidth / 2, 'middle');
+  }
+  document.querySelectorAll('.lane-label-top').forEach(lbl => {
+    svg += addText(lbl, lbl.offsetWidth / 2, 'middle');
+  });
+  if ($('ladder-area').style.display !== 'none') {
+    svg += addText(document.querySelector('.ladder-header'), 0, 'start');
+    document.querySelectorAll('.ladder-label').forEach(lbl => {
+      const r = lbl.getBoundingClientRect();
+      const cs = window.getComputedStyle(lbl);
+      const x = r.left - contRect.left;
+      const y = r.top - contRect.top + r.height * 0.72;
+      svg += `<text x="${x}" y="${y}" font-family="Host Grotesk" font-size="${cs.fontSize}" font-weight="${cs.fontWeight}" fill="black">${escapeXml(lbl.textContent)}</text>`;
+      svg += `<rect x="${x + r.width + 4}" y="${r.top - contRect.top + r.height / 2 - 1}" width="8" height="2.5" fill="black" />`;
+    });
+  }
+  if ($('fig-legend').style.display !== 'none') {
+    $('fig-legend-body').querySelectorAll('div').forEach(div => {
+      svg += addText(div, 0, 'start');
+    });
+  }
+
+  svg += `</svg>`;
+  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${getExportStem()}.svg`;
+  link.click();
+  URL.revokeObjectURL(url);
+  showToast(`Exported ${getExportStem()}.svg`);
+});
+
+$('btn-export-png').addEventListener('click', async () => {
+  try {
+    const canvas = await captureFigureCanvas();
+    const link = document.createElement('a');
+    link.download = `${getExportStem()}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast(`Exported ${getExportStem()}.png`);
+  } catch (err) {
+    showToast('PNG export failed: ' + err.message);
+  }
+});
+
+$('btn-export-clipboard').addEventListener('click', async () => {
+  try {
+    const canvas = await captureFigureCanvas();
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    showToast('Copied annotated PNG to clipboard.');
+  } catch {
+    showToast('Clipboard copy is not supported in this browser context.');
+  }
+});
+
+$('btn-load-new').addEventListener('click', () => location.reload());
+
+syncLaneCount();
+updateFigTitle();
+applyTypography();
+</script>
+</body>
+</html>
