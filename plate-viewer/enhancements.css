@@ -105,3 +105,9 @@
     padding: 0.35rem 0.75rem;
   }
 }
+
+/* Ensure high-contrast well text on light cards even when app.js sets dark-theme inline well-accent */
+.plate-well.active .value,
+.touch-well .touch-value {
+  color: var(--fg) !important;
+}
