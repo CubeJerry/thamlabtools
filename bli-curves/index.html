@@ -416,24 +416,36 @@
               </div>
             </details>
             <div id="seriesNames" class="series-names hidden"></div>
-            <details id="dilutionTools" class="hidden concentration-tools">
-              <summary>Assign concentration labels</summary>
-              <div class="form-grid">
+            <details id="dilutionTools" class="hidden concentration-tools" open>
+              <summary>Dilution series setup (concentrations &amp; targets)</summary>
+              <div class="dilution-gen">
+                <label>Top conc<input id="dilTop" type="number" step="any" value="200" /></label>
+                <label>Fold (×)<input id="dilFold" type="number" step="any" min="1.01" value="2" /></label>
+                <label>Steps<input id="dilSteps" type="number" min="1" max="16" value="5" /></label>
+                <label class="check" style="margin:0"><input id="dilZero" type="checkbox" checked /> + 0 blank</label>
+                <button id="genDilutionBtn" class="quiet small" type="button">Generate</button>
+              </div>
+              <div class="form-grid" style="margin-top:8px">
                 <label
-                  >Values, in order (decimal points)<input
+                  >Concentrations, in order<input
                     id="concentrationValues"
-                    placeholder="200, 100, 50, 25, 12.5" /></label
+                    value="200, 100, 50, 25, 12.5, 0"
+                    placeholder="200, 100, 50, 25, 12.5, 0" /></label
                 ><label>Unit<input id="concentrationUnit" value="nM" /></label
                 ><label
                   >Assign by<select id="concentrationDirection">
+                    <option value="order" selected>Series order (every N curves)</option>
                     <option value="row">Plate row (A–H)</option>
                     <option value="column">Plate column (1–12)</option>
                   </select></label
-                ><button id="applyConcentrationBtn">Apply labels</button>
+                ><label
+                  >Target per series (optional)<input
+                    id="dilutionTargets"
+                    placeholder="e.g. CD200R, FcRn" /></label
+                ><button id="applyConcentrationBtn" class="primary" type="button">Apply dilution series</button>
               </div>
               <p class="help">
-                Applies to files with a recognised well in the filename. Labels
-                do not change the data or perform a fit.
+                Series order repeats your concentration list across each bunch of curves and assigns one target per bunch (works even without well names in filenames).
               </p>
             </details>
             <div class="group-controls">

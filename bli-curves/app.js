@@ -873,36 +873,73 @@
       else $(id).value = typeof value === "string" ? value : fallback;
     }
   }
+  function generateDilutionValues() {
+    const top = Number($("dilTop")?.value);
+    const fold = Number($("dilFold")?.value);
+    const steps = Math.max(1, Math.min(16, parseInt($("dilSteps")?.value, 10) || 5));
+    const addZero = Boolean($("dilZero")?.checked);
+    if (!Number.isFinite(top) || top <= 0 || !Number.isFinite(fold) || fold <= 1) {
+      message("Enter a positive top concentration and fold dilution greater than 1.", true);
+      return;
+    }
+    const vals = [];
+    for (let i = 0; i < steps; i++) {
+      const v = top / Math.pow(fold, i);
+      vals.push(Number(v.toPrecision(4)).toString());
+    }
+    if (addZero) vals.push("0");
+    $("concentrationValues").value = vals.join(", ");
+  }
   function fillConcentrations() {
     const values = $("concentrationValues")
       .value.split(/[,;\t\r\n]+/)
       .map((s) => s.trim())
       .filter(Boolean);
-    const byRow = $("concentrationDirection").value === "row";
-    if (!values.length || values.length > (byRow ? 8 : 12)) {
+    const dir = $("concentrationDirection").value;
+    const maxLen = dir === "row" ? 8 : dir === "column" ? 12 : 32;
+    if (!values.length || values.length > maxLen) {
       message(
-        `Enter 1–${byRow ? 8 : 12} labels in plate ${byRow ? "row" : "column"} order.`,
+        `Enter 1–${maxLen} concentration labels.`,
         true,
       );
       return;
     }
     const unit = $("concentrationUnit").value.trim();
-    let count = 0;
-    for (const c of allCurves()) {
-      const match = c.file.well.match(/^([A-H])(\d{1,2})$/);
-      if (!match) continue;
-      const index = byRow ? match[1].charCodeAt(0) - 65 : Number(match[2]) - 1;
-      if (values[index] === undefined) continue;
-      const value = values[index];
+    const targets = ($("dilutionTargets")?.value || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const formatConc = (value) => {
       const numeric = /^[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?$/i.test(value);
-      c.meta.concentration = numeric && unit ? `${value} ${unit}` : value;
+      return numeric && unit ? `${value} ${unit}` : value;
+    };
+    let count = 0;
+    let targetCount = 0;
+    const curves = dir === "order" ? visibleCurves() : allCurves();
+    curves.forEach((c, idx) => {
+      let cIdx = -1;
+      let bunchIdx = 0;
+      if (dir === "order") {
+        cIdx = idx % values.length;
+        bunchIdx = Math.floor(idx / values.length);
+      } else {
+        const match = c.file.well.match(/^([A-H])(\d{1,2})$/);
+        if (!match) return;
+        cIdx = dir === "row" ? match[1].charCodeAt(0) - 65 : Number(match[2]) - 1;
+        bunchIdx = dir === "row" ? Number(match[2]) - 1 : match[1].charCodeAt(0) - 65;
+      }
+      if (values[cIdx] === undefined) return;
+      c.meta.concentration = formatConc(values[cIdx]);
       count++;
-    }
+      if (targets.length) {
+        c.meta.antigen = targets[bunchIdx % targets.length];
+        targetCount++;
+      }
+    });
     changed();
-    renderTable();
-    updateOutput();
+    render();
     message(
-      `${count} concentration labels applied. Unmatched wells were left unchanged.`,
+      `${count} concentration label${count === 1 ? "" : "s"} applied${targetCount ? ` and ${targets.length} target${targets.length === 1 ? "" : "s"} assigned` : ""}.`,
     );
   }
   let gridEditing = false;
@@ -1290,6 +1327,7 @@
       catch { selectedInputs()[0]?.focus(); message("Use Ctrl+C or ⌘C to copy the selected cells."); }
     } else gridBulk(action);
   });
+  $("genDilutionBtn")?.addEventListener("click", generateDilutionValues);
   $("applyConcentrationBtn").addEventListener("click", fillConcentrations);
   $("plotSelect").addEventListener("change", () => {
     state.currentTable = $("plotSelect").value;
