@@ -1,177 +1,107 @@
-/* Editable plate grid */
-.editor-help{margin-top:-.1rem}
-.plate-editor-shell{
-  width:100%;
-  max-height:465px;
-  overflow:auto;
-  border:1px solid #303041;
-  background:rgba(7,7,12,.72);
-  scrollbar-color:var(--cyan) var(--muted);
-  overscroll-behavior-inline:contain;
-}
-.plate-editor{
-  display:grid;
-  grid-template-columns:34px repeat(12,58px);
-  gap:3px;
-  width:max-content;
-  min-width:100%;
-  padding:.45rem;
-}
-.editor-head{
-  position:sticky;
-  top:0;
-  z-index:2;
-  display:grid;
-  place-items:center;
-  min-height:27px;
-  color:var(--cyan);
-  background:#0d0d14;
-  font-size:.63rem;
-  font-weight:700;
-}
-.editor-row{
-  left:0;
-  z-index:1;
-}
-.editor-corner{
-  left:0;
-  z-index:3;
-  color:var(--green);
-}
-.plate-editor-input{
-  width:58px;
-  min-width:58px;
-  height:42px;
-  padding:.35rem .38rem;
-  color:#d7d9e0;
-  border:1px solid #303042;
-  outline:0;
-  background:#101018;
-  clip-path:var(--cut-sm);
-  font-size:.67rem;
-  line-height:1.1;
-  transition:.1s;
-}
-.plate-editor-input:hover{border-color:#4a4a60}
-.plate-editor-input:focus{
-  position:relative;
-  z-index:4;
-  border-color:var(--green);
-  background:#151521;
-  box-shadow:0 0 4px var(--green),0 0 11px rgba(0,255,136,.25);
+/* Editable 96-well plate grid */
+.editor-help { margin-top: 0.25rem; }
+
+.plate-editor-shell {
+  width: 100%;
+  max-height: 440px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  overscroll-behavior-inline: contain;
 }
 
-/* Calm the plate colouring: only Buffer and Regen values are special. */
-.plate-well.active{
-  border-color:rgba(0,255,136,.46)!important;
-  box-shadow:inset 0 0 14px rgba(0,255,136,.055)!important;
-}
-.coord{
-  color:var(--green)!important;
-}
-.value,.touch-value{
-  color:#d7d9e0;
-}
-.touch-well:not(.completed){
-  --well-accent:#d7d9e0!important;
-  border-color:#3b3b4d!important;
-  background:linear-gradient(145deg,#14141e,#101018 70%)!important;
-}
-.touch-well:not(.completed):hover,
-.touch-well:not(.completed):focus-visible{
-  border-color:rgba(0,255,136,.65)!important;
-  box-shadow:0 0 12px rgba(0,255,136,.18)!important;
-}
-.touch-coordinate{
-  color:var(--green)!important;
-  border-color:rgba(0,255,136,.25)!important;
-}
-.well-button:hover,.well-button:focus-visible{
-  border-color:var(--green)!important;
+.plate-editor {
+  display: grid;
+  grid-template-columns: 32px repeat(12, 58px);
+  gap: 4px;
+  width: max-content;
+  min-width: 100%;
+  padding: 0.45rem;
 }
 
-/* Tiny explicit legend for the two reagent classes. */
-.plate-legend{
-  display:flex;
-  flex-wrap:wrap;
-  gap:.9rem;
-  margin-top:.7rem;
-  color:var(--muted-fg);
-  font-size:.64rem;
-  text-transform:uppercase;
-  letter-spacing:.06em;
-}
-.plate-legend span{display:inline-flex;align-items:center;gap:.35rem}
-.plate-legend i{width:9px;height:9px;border-radius:50%;background:#d7d9e0}
-.plate-legend .legend-buffer{background:var(--cyan);box-shadow:0 0 5px rgba(0,212,255,.7)}
-.plate-legend .legend-regen{background:var(--pink);box-shadow:0 0 5px rgba(255,0,255,.7)}
-
-/* Collapsible checklist toolbar for phones and small tablets. */
-.control-collapse{display:none}
-
-@media(max-width:960px){
-  .plate-editor{grid-template-columns:34px repeat(12,58px)}
-  .viewer-controls{padding-right:3.55rem}
-  .control-collapse{
-    position:absolute;
-    top:.5rem;
-    right:.5rem;
-    z-index:4;
-    display:inline-flex;
-    width:38px!important;
-    min-width:38px;
-    min-height:38px;
-    padding:0!important;
-    font-size:1.05rem;
-    line-height:1;
-  }
-
-  /* A collapsed checklist leaves only one floating restore button. */
-  body.viewer-chrome-collapsed .site-header,
-  body.viewer-chrome-collapsed .viewer-header{
-    display:none!important;
-  }
-  body.viewer-chrome-collapsed .shell{
-    padding-top:.25rem;
-  }
-  body.viewer-chrome-collapsed .viewer-controls{
-    top:max(.4rem,env(safe-area-inset-top));
-  }
-  .viewer-controls.is-collapsed{
-    position:fixed!important;
-    top:max(.4rem,env(safe-area-inset-top))!important;
-    right:max(.4rem,env(safe-area-inset-right));
-    left:auto!important;
-    z-index:1200;
-    display:block!important;
-    width:48px!important;
-    min-width:48px;
-    max-width:48px;
-    height:48px;
-    min-height:48px;
-    margin:0!important;
-    padding:.25rem!important;
-    border-color:rgba(0,255,136,.5);
-    background:rgba(10,10,15,.98);
-    box-shadow:0 0 12px rgba(0,255,136,.22);
-  }
-  .viewer-controls.is-collapsed > :not(.control-collapse){display:none!important}
-  .viewer-controls.is-collapsed .control-collapse{
-    position:static;
-    display:inline-flex!important;
-    width:100%!important;
-    min-width:0;
-    height:100%;
-    min-height:0;
-    padding:0!important;
-    border:0;
-  }
+.editor-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-height: 26px;
+  color: var(--muted-fg);
+  background: var(--surface-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 
-@media(max-width:680px){
-  .plate-editor-shell{max-height:420px}
-  .touch-coordinate{
-    border-right-color:rgba(0,255,136,.25)!important;
-    border-bottom-color:rgba(0,255,136,.25)!important;
+.editor-row { left: 0; z-index: 1; }
+.editor-corner { left: 0; z-index: 3; color: var(--mist-100); }
+
+.plate-editor-input {
+  width: 58px;
+  min-width: 58px;
+  height: 38px;
+  padding: 0.3rem 0.38rem;
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  outline: 0;
+  background: #ffffff;
+  font-size: 0.73rem;
+  line-height: 1.15;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.plate-editor-input:hover { border-color: var(--mist-75); }
+.plate-editor-input:focus {
+  position: relative;
+  z-index: 4;
+  border-color: var(--mist-100);
+  box-shadow: 0 0 0 3px rgba(47, 89, 87, 0.14);
+}
+
+/* Subtle reagent class legend */
+.plate-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  margin-top: 0.75rem;
+  color: var(--muted-fg);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.plate-legend span { display: inline-flex; align-items: center; gap: 0.38rem; }
+.plate-legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--mist-100); }
+.plate-legend .legend-buffer { background: var(--cyan); }
+.plate-legend .legend-regen { background: var(--pink); }
+
+/* Collapsible checklist toolbar for phones */
+.control-collapse { display: none; }
+
+@media (max-width: 960px) {
+  .viewer-controls { padding-right: 3.4rem; }
+  .control-collapse {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0;
+  }
+  .viewer-controls.controls-collapsed {
+    display: flex;
+    align-items: center;
+    padding: 0.45rem 0.65rem;
+  }
+  .viewer-controls.controls-collapsed > :not(.control-collapse) { display: none; }
+  .viewer-controls.controls-collapsed .control-collapse {
+    position: static;
+    width: auto;
+    padding: 0.35rem 0.75rem;
   }
 }

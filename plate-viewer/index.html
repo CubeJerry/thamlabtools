@@ -3,54 +3,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a0a0f">
+  <meta name="theme-color" content="#f8fbfa">
   <meta name="description" content="Create a 96-well plate checklist on a laptop and open it on a phone by QR code.">
-  <title>Plate Viewer</title>
+  <title>Plate Viewer · Tham Lab Tools</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./enhancements.css?v=20260710-mobile-collapse-2">
 </head>
 <body>
-  <div class="scan-beam" aria-hidden="true"></div>
   <header class="site-header">
     <a class="brand" href="./" aria-label="Plate Viewer home">
-      <span class="brand-mark">96</span>
-      <span><small>BENCH CHECKLIST</small><strong class="glitch" data-text="PLATE VIEWER">PLATE VIEWER</strong></span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <circle cx="8" cy="9.5" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="9.5" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="16" cy="9.5" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="8" cy="14.5" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="14.5" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="16" cy="14.5" r="1.2" fill="currentColor" stroke="none" />
+        </svg>
+      </span>
+      <span class="brand-text"><strong>Plate Viewer</strong><small>96-well bench checklist</small></span>
     </a>
-    <div style="display:flex;align-items:center;gap:12px;">
-      <a href="../" style="color:#a9b4c7;text-decoration:none;font-size:13px;font-weight:500;white-space:nowrap;">← All tools</a>
-      <div id="apiStatus" class="api-status"><i></i><span>API STANDBY</span></div>
+    <div class="header-right">
+      <a class="back-link" href="../">← All tools</a>
+      <div id="apiStatus" class="api-status"><i></i><span>API standby</span></div>
     </div>
   </header>
 
   <main class="shell">
     <section id="creatorView" hidden>
-      <div class="hero">
-        <div>
-          <p class="terminal">&gt; PASTE PLATE. GENERATE LINK. SCAN AT BENCH.<span class="cursor">_</span></p>
-          <h1>Create a phone-ready 96-well checklist.</h1>
-          <p>Paste an Excel range into the editable 8 × 12 grid. The top-left cell is A1, and every well can be corrected before sharing.</p>
-        </div>
-        <aside class="card hud">
-          <div><span>FORMAT</span><b>8 × 12</b></div>
-          <div><span>TRANSFER</span><b>SHORT QR</b></div>
-          <div><span>TICKS</span><b>PHONE-LOCAL</b></div>
-          <div><span>STORAGE</span><b>PRIVATE R2</b></div>
-        </aside>
-      </div>
-
       <div class="creator-grid">
-        <section class="card terminal-card">
-          <div class="terminal-bar"><i></i><i></i><i></i><span>PLATE_INPUT.GRID</span></div>
-          <label for="plateTitle">Plate title</label>
-          <div class="prompt-field"><span>&gt;</span><input id="plateTitle" maxlength="80" value="96-well plate"></div>
+        <section class="card editor-card">
+          <div class="field-group">
+            <label for="plateTitle">Plate title</label>
+            <input id="plateTitle" class="plain-input" maxlength="80" value="96-well plate">
+          </div>
 
           <div class="label-row">
             <label for="plateEditor">Plate contents</label>
             <button id="clipboardButton" class="btn ghost tiny" type="button">Paste clipboard</button>
           </div>
-          <p class="helper editor-help">Paste an Excel block into A1—or into any selected well—then edit cells directly. Arrow keys move between wells.</p>
+          <p class="helper editor-help">Paste an 8 × 12 Excel block into A1 (or any well) and edit directly. Arrow keys navigate wells.</p>
           <div class="plate-editor-shell">
             <div id="plateEditor" class="plate-editor" role="grid" aria-label="Editable 96-well plate"></div>
           </div>
@@ -62,15 +61,15 @@
           </div>
 
           <details>
-            <summary>Optional headers and storage</summary>
+            <summary>Optional headers and expiry</summary>
             <div class="details-body">
               <div class="toggle-pair">
                 <label class="check"><input id="showRowHeaders" type="checkbox" checked><span>Show row headers</span></label>
                 <label class="check"><input id="showColumnHeaders" type="checkbox" checked><span>Show column headers</span></label>
               </div>
-              <label for="rowHeaders">Row headers — exactly 8 labels</label>
+              <label for="rowHeaders">Row headers (8 labels)</label>
               <input id="rowHeaders" class="plain-input" value="A, B, C, D, E, F, G, H">
-              <label for="columnHeaders">Column headers — exactly 12 labels</label>
+              <label for="columnHeaders">Column headers (12 labels)</label>
               <input id="columnHeaders" class="plain-input" value="1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12">
               <label for="expiryDays">Plate link expiry</label>
               <select id="expiryDays" class="plain-input"><option value="7">7 days</option><option value="30" selected>30 days</option></select>
@@ -79,35 +78,69 @@
         </section>
 
         <section class="card preview-card">
-          <div class="section-head"><div><small>LIVE MATRIX</small><h2>Plate preview</h2></div><div class="metric"><b id="activePreviewCount">0</b><span>ACTIVE</span></div></div>
-          <div id="previewEmpty" class="empty"><div class="plate-dots"></div><p>Paste the Excel range into the grid to build the preview.</p></div>
+          <div class="section-head">
+            <div><h2>Plate preview</h2></div>
+            <div class="metric"><b id="activePreviewCount">0</b><span>active</span></div>
+          </div>
+          <div id="previewEmpty" class="empty">
+            <div class="plate-dots" aria-hidden="true"></div>
+            <p>Paste an Excel range into the grid to preview your plate.</p>
+          </div>
           <div id="previewScroll" class="plate-scroll" hidden><div id="platePreview" class="plate-grid"></div></div>
           <div class="plate-legend" aria-label="Plate colour legend">
             <span><i class="legend-default"></i>Samples</span>
             <span><i class="legend-buffer"></i>Buffer</span>
             <span><i class="legend-regen"></i>Regen</span>
           </div>
-          <div class="create-zone"><p id="createHint" class="helper">At least one non-empty well is required.</p><button id="createButton" class="btn create" type="button" disabled>Create phone checklist</button></div>
+          <div class="create-zone">
+            <p id="createHint" class="helper">At least one non-empty well is required.</p>
+            <button id="createButton" class="btn create" type="button" disabled>Create phone checklist</button>
+          </div>
         </section>
       </div>
 
       <section id="sharePanel" class="card share" hidden>
-        <div><small>UPLINK ESTABLISHED</small><h2>Scan this on your phone</h2><p>The QR contains only a short plate link. Tick progress stays on the phone.</p><a id="plateLink" href="#" target="_blank" rel="noopener"></a><div class="actions"><button id="copyLinkButton" class="btn primary" type="button">Copy link</button><button id="shareLinkButton" class="btn secondary" type="button">Share</button></div></div>
+        <div>
+          <h2>Scan on your phone</h2>
+          <p>This QR opens a short plate link. Tick progress stays saved locally on your phone.</p>
+          <a id="plateLink" href="#" target="_blank" rel="noopener"></a>
+          <div class="actions">
+            <button id="copyLinkButton" class="btn primary" type="button">Copy link</button>
+            <button id="shareLinkButton" class="btn" type="button">Share</button>
+          </div>
+        </div>
         <div class="qr-shell"><div id="qrCode"></div></div>
       </section>
     </section>
 
     <section id="viewerView" hidden>
-      <div id="viewerLoading" class="card loading"><div class="loading-line"><i></i></div><p>&gt; RETRIEVING PLATE DATA<span class="cursor">_</span></p></div>
-      <div id="viewerError" class="card error" hidden><small>CONNECTION FAILURE</small><h1 id="viewerErrorTitle">Plate unavailable</h1><p id="viewerErrorMessage"></p><a class="btn primary inline" href="./">Create another plate</a></div>
+      <div id="viewerLoading" class="card loading">
+        <div class="loading-line"><i></i></div>
+        <p>Loading plate checklist…</p>
+      </div>
+      <div id="viewerError" class="card error" hidden>
+        <h1 id="viewerErrorTitle">Plate unavailable</h1>
+        <p id="viewerErrorMessage"></p>
+        <a class="btn primary inline" href="./">Create another plate</a>
+      </div>
       <div id="viewerContent" hidden>
         <section class="card viewer-header">
-          <div><small id="viewerPlateId"></small><h1 id="viewerPlateTitle">Plate checklist</h1><p id="offlineStatus" class="helper"></p></div>
-          <div class="progress"><div><b id="completedCount">0</b><span>/</span><span id="activeCount">0</span></div><small>WELLS COMPLETE</small></div>
+          <div>
+            <small id="viewerPlateId"></small>
+            <h1 id="viewerPlateTitle">Plate checklist</h1>
+            <p id="offlineStatus" class="helper"></p>
+          </div>
+          <div class="progress">
+            <div><b id="completedCount">0</b><span>/</span><span id="activeCount">0</span></div>
+            <small>wells complete</small>
+          </div>
           <div class="progress-bar"><i id="progressFill"></i></div>
         </section>
         <nav class="viewer-controls" aria-label="Checklist controls">
-          <div class="segments"><button id="touchModeButton" class="segment active" type="button">Touch view</button><button id="plateModeButton" class="segment" type="button">Plate view</button></div>
+          <div class="segments">
+            <button id="touchModeButton" class="segment active" type="button">Touch view</button>
+            <button id="plateModeButton" class="segment" type="button">Plate view</button>
+          </div>
           <label class="check compact"><input id="hideCompleted" type="checkbox"><span>Hide completed</span></label>
           <button id="viewerCopyButton" class="btn tiny" type="button">Copy link</button>
           <button id="resetProgressButton" class="btn danger tiny" type="button">Reset ticks</button>
@@ -115,8 +148,14 @@
           <button id="collapseControlsButton" class="btn tiny control-collapse" type="button" aria-expanded="true" aria-label="Hide checklist controls" title="Hide checklist controls">⌃</button>
         </nav>
         <div id="touchChecklist" class="touch-grid"></div>
-        <div id="plateChecklistWrap" hidden><p class="helper">Swipe sideways to inspect the full plate.</p><div class="plate-scroll"><div id="plateChecklist" class="plate-grid viewer-plate"></div></div></div>
-        <section id="completionPanel" class="card complete" hidden><small>RUN COMPLETE</small><h2>All active wells are ticked.</h2><p>Your completion state remains saved in this browser until you reset it.</p></section>
+        <div id="plateChecklistWrap" hidden>
+          <p class="helper">Swipe sideways to inspect the full plate.</p>
+          <div class="plate-scroll"><div id="plateChecklist" class="plate-grid viewer-plate"></div></div>
+        </div>
+        <section id="completionPanel" class="card complete" hidden>
+          <h2>All active wells are ticked.</h2>
+          <p>Your completion state stays saved in this browser until you reset it.</p>
+        </section>
       </div>
     </section>
   </main>
